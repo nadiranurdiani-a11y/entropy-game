@@ -1,0 +1,4632 @@
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d1a">
+  <meta name="description" content="entropy — petualangan cerita dan sains budaya Nusantara.">
+  <title>entropy</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/entropy-stages.css?v=20261216f">
+  <style>
+    @font-face {
+      font-family: "Open Sans";
+      src: url("gui/OpenSans-Regular.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Montserrat";
+      src: url("gui/Montserrat-Bold.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #080d1a;
+      color: #fff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      background: #080d1a;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      aspect-ratio: auto;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 50% 85%, #304466 0, transparent 65%),
+        linear-gradient(160deg, #17314f, #080d1a 72%);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #orientation-prompt {
+      position: fixed;
+      z-index: 20;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 2rem;
+      background: #080d1a;
+      color: #fff;
+      text-align: center;
+    }
+
+    #orientation-prompt > div {
+      width: min(100%, 28rem);
+    }
+
+    #orientation-prompt h1 {
+      color: #ffe5a0;
+      font-size: clamp(1.5rem, 6vw, 2.4rem);
+    }
+
+    #orientation-prompt p {
+      line-height: 1.6;
+    }
+
+    #orientation-button {
+      min-height: 2.75rem;
+      margin-top: 0.75rem;
+      padding: 0.6rem 1rem;
+      border: 1px solid #ffe5a0;
+      border-radius: 0.5rem;
+      background: #21334d;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #orientation-button:disabled {
+      opacity: 0.65;
+    }
+
+    #orientation-status {
+      min-height: 1.5em;
+      color: #ffe5a0;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+    }
+
+    @keyframes angry-background-shake {
+      0%, 100% { transform: scale(1.04) translateY(0); }
+      20% { transform: scale(1.04) translateY(-1%); }
+      40% { transform: scale(1.04) translateY(1%); }
+      60% { transform: scale(1.04) translateY(-0.55%); }
+      80% { transform: scale(1.04) translateY(0.55%); }
+    }
+
+    #background.angry-background-shaking {
+      animation: angry-background-shake 650ms ease-in-out;
+    }
+
+
+    /* Puzzle UI: responsive grids with clear click/drag targets */
+    #puzzle-game {
+      position: absolute;
+      top: max(4rem, calc(env(safe-area-inset-top) + 3.4rem));
+      right: 3%;
+      bottom: max(0.8rem, env(safe-area-inset-bottom));
+      left: 3%;
+      z-index: 20;
+      overflow: auto;
+      padding: clamp(12px, 2.2vw, 24px);
+      border: 1px solid rgba(255, 229, 160, 0.45);
+      border-radius: 18px;
+      background: rgba(6, 13, 28, 0.94);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.7);
+    }
+    #puzzle-title {
+      margin: 0 0 0.25rem;
+      color: #ffd479;
+      font-family: "Montserrat", sans-serif;
+      font-size: clamp(1rem, 2vw, 1.4rem);
+      text-align: center;
+    }
+    #puzzle-instructions {
+      margin: 0 0 0.6rem;
+      color: #dceaff;
+      font-size: clamp(0.78rem, 1.3vw, 0.95rem);
+      text-align: center;
+    }
+    #scene.puzzle-mode .textbox,
+    #scene.puzzle-mode #character,
+    #scene.puzzle-mode #character-placeholder {
+      display: none;
+    }
+    #puzzle-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2vw, 24px); width: min(100%, 960px); margin: 8px auto; }
+    .puzzle-column { min-width: 0; padding: 12px; border: 1px solid rgba(255, 229, 160, 0.28); border-radius: 14px; background: rgba(255,255,255,.05); }
+    .puzzle-column-title { text-align: center; font-family: "Montserrat", sans-serif; font-weight: 700; color: #ffe5a0; margin: 0 0 10px; }
+    .puzzle-grid { display: grid; gap: 6px; width: 100%; }
+    .puzzle-slot, .puzzle-piece { position: relative; min-width: 0; width: 100%; aspect-ratio: var(--puzzle-piece-aspect, 1); padding: 0; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; background-color: #25354b; background-repeat: no-repeat; cursor: pointer; touch-action: manipulation; transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease; }
+    .puzzle-slot { display: grid; place-items: center; background-color: rgba(107, 226, 255, 0.06); color: rgba(255, 229, 160, 0.65); font-family: "Montserrat", sans-serif; font-size: clamp(0.9rem, 1.8vw, 1.3rem); font-weight: 700; }
+    .puzzle-target-grid { box-sizing: border-box; gap: 2px; overflow: hidden; padding: 2px; border: 2px solid rgba(255, 229, 160, 0.6); border-radius: 8px; background: rgba(8, 16, 32, 0.6); }
+    .puzzle-target-grid .puzzle-slot { border: 1.5px dashed rgba(255, 229, 160, 0.45); border-radius: 4px; }
+    .puzzle-target-grid .puzzle-slot:not(.is-filled):hover { border-color: #6be2ff; background-color: rgba(107, 226, 255, 0.16); color: #fff; }
+    .puzzle-piece { cursor: grab; }
+    .puzzle-piece:active { cursor: grabbing; }
+    .puzzle-piece.is-selected { outline: 3px solid #ffd166; outline-offset: 2px; transform: scale(1.02); }
+    .puzzle-piece.is-empty { background-color: transparent; border-style: dashed; opacity: 0.35; cursor: default; }
+    .puzzle-slot.is-filled { cursor: default; border-style: solid; border-color: #8ddba8; color: transparent; }
+    #puzzle-footer { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; text-align: center; margin-top: 0.4rem; }
+    #puzzle-status { margin: 0; font-size: 0.88rem; color: #dceaff; }
+    #puzzle-continue {
+      min-height: 44px;
+      padding: 0.55rem 1.4rem;
+      border: 1px solid #ffe5a0;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #ffe5a0, #d7ad58);
+      color: #17213a;
+      font-family: "Montserrat", sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 140ms ease, filter 140ms ease;
+    }
+    #puzzle-continue:disabled {
+      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.5);
+      cursor: not-allowed;
+    }
+    #puzzle-continue:not(:disabled):hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    @media (max-width: 650px) { #puzzle-board { grid-template-columns: 1fr; } }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #menu {
+      display: block;
+      text-align: center;
+      background: linear-gradient(145deg, #1e3c72, #111b35);
+    }
+
+    #menu::before {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      content: "";
+      background:
+        linear-gradient(180deg, rgb(6 13 27 / 10%) 0%, rgb(6 13 27 / 8%) 55%, rgb(6 13 27 / 62%) 100%),
+        url("backgrounds/menu.webp") center top / cover no-repeat,
+        linear-gradient(145deg, #1e3c72, #111b35);
+      filter: contrast(1.18) saturate(1.08);
+      animation: menu-ambient 16s ease-in-out infinite alternate;
+    }
+
+    @keyframes menu-ambient {
+      from { transform: scale(1) translateY(0); }
+      to { transform: scale(1.035) translateY(-0.5%); }
+    }
+
+    #menu > * {
+      z-index: 1;
+    }
+
+    #menu-audio-toggle {
+      position: absolute;
+      top: max(1rem, env(safe-area-inset-top));
+      right: max(1rem, env(safe-area-inset-right));
+    }
+
+    #menu-message {
+      position: absolute;
+      top: 19%;
+      left: 50%;
+      margin: 0;
+      padding: 0.25rem 0.9rem;
+      border-radius: 999px;
+      background: rgb(8 15 28 / 65%);
+      border: 1px solid rgb(255 229 160 / 35%);
+      color: #ffe5a0;
+      font-family: "Montserrat", sans-serif;
+      font-size: clamp(0.75rem, 1.5vw, 1.05rem);
+      letter-spacing: 0.08em;
+      text-shadow: 0 2px 10px rgb(0 0 0 / 75%);
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .menu-button {
+      display: grid;
+      min-width: min(18rem, 72vw);
+      min-height: 3.2rem;
+      place-items: center;
+      padding: 0.75rem 1.5rem;
+      border: 1px solid #e8c879;
+      border-radius: 0.6rem;
+      background: linear-gradient(180deg, #fff8df, #d7ad58);
+      color: #17213a;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 5px 18px rgb(0 0 0 / 35%);
+      transition: filter 160ms ease, transform 160ms ease;
+    }
+
+    .menu-button:hover {
+      filter: brightness(1.12);
+      transform: translateY(-2px);
+    }
+
+    #start-button {
+      position: absolute;
+      bottom: 10%;
+      left: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      animation: button-pulse 1.5s ease-in-out infinite;
+      transform: translateX(-50%);
+    }
+
+    #start-art {
+      display: block;
+      width: 142px;
+      height: 142px;
+      max-width: min(26vw, 142px);
+      max-height: min(28vh, 142px);
+      object-fit: contain;
+      filter: drop-shadow(0 6px 14px rgb(0 0 0 / 55%));
+    }
+
+    .start-label-pill {
+      padding: 0.28rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid rgb(255 229 160 / 65%);
+      background: rgb(8 15 28 / 84%);
+      color: #ffe5a0;
+      font-family: "Montserrat", sans-serif;
+      font-size: clamp(0.75rem, 1.3vw, 0.92rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgb(0 0 0 / 45%);
+    }
+
+    #start-button:hover {
+      filter: brightness(1.1);
+      transform: translateX(-50%) scale(1.06);
+    }
+
+    #load-scenes-button {
+      position: absolute;
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      left: max(1rem, env(safe-area-inset-left));
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 46px;
+      padding: 0.35rem 0.9rem 0.35rem 0.5rem;
+      border: 1px solid rgb(255 229 160 / 55%);
+      border-radius: 14px;
+      background: rgb(8 15 28 / 84%);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-family: "Montserrat", sans-serif;
+      font-size: clamp(0.76rem, 1.25vw, 0.88rem);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgb(0 0 0 / 45%);
+      transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+    }
+
+    #load-scenes-button img {
+      display: block;
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+    }
+
+    #load-scenes-button:hover,
+    #load-scenes-button:focus-visible {
+      border-color: #6be2ff;
+      background: rgb(20 38 66 / 94%);
+      transform: translateY(-2px);
+    }
+
+    #save-scene-status {
+      position: absolute;
+      z-index: 27;
+      top: max(3.9rem, calc(env(safe-area-inset-top) + 3.2rem));
+      left: max(0.75rem, env(safe-area-inset-left));
+      max-width: min(70vw, 24rem);
+      padding: 0.42rem 0.75rem;
+      border: 1px solid rgb(255 229 160 / 45%);
+      border-radius: 10px;
+      background: rgb(8 15 28 / 92%);
+      color: #ffe5a0;
+      font-size: 0.82rem;
+      box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+    }
+
+    #scene-save-manager {
+      position: absolute;
+      z-index: 16;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: clamp(0.5rem, 3vw, 1.5rem);
+      background: rgb(3 7 15 / 78%);
+    }
+
+    .scene-save-panel {
+      display: flex;
+      width: min(100%, 56rem);
+      max-height: 100%;
+      flex-direction: column;
+      gap: clamp(0.5rem, 1.2vh, 0.85rem);
+      padding: clamp(0.75rem, 2vw, 1.25rem);
+      border: 1px solid #ffe5a0;
+      border-radius: 0.8rem;
+      background: linear-gradient(145deg, #1d2c43, #0d1421);
+      box-shadow: 0 1rem 3rem rgb(0 0 0 / 55%);
+      color: #fff;
+    }
+
+    #scene-save-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    #scene-save-title {
+      margin: 0;
+      color: #ffe5a0;
+      font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+    }
+
+    #scene-save-close {
+      width: 2.5rem;
+      height: 2.5rem;
+      padding: 0;
+      border: 1px solid rgb(255 229 160 / 75%);
+      border-radius: 0.45rem;
+      background: #21334d;
+      color: #fff;
+      font: inherit;
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
+
+    #scene-save-prompt,
+    #scene-save-status {
+      min-height: 1.4em;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    #scene-save-prompt {
+      color: #fff;
+    }
+
+    #scene-save-status {
+      color: #ffe5a0;
+    }
+
+    #scene-save-slots {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(0.35rem, 1vw, 0.75rem);
+    }
+
+    .scene-save-slot {
+      position: relative;
+      min-width: 0;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      padding: 0;
+      border: 1px solid rgb(255 229 160 / 75%);
+      border-radius: 0.5rem;
+      background: linear-gradient(145deg, #344b68, #17243a);
+      color: #fff;
+    }
+
+    .scene-save-load {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      width: 100%;
+      height: 100%;
+      grid-template-rows: 1fr auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .scene-save-load:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .scene-save-slot-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .scene-save-slot-label,
+    .scene-save-slot-empty {
+      position: relative;
+      z-index: 1;
+      padding: 0.4rem;
+      background: linear-gradient(transparent, rgb(8 15 28 / 94%));
+      color: #fff;
+      font-size: clamp(0.65rem, 1.2vw, 0.9rem);
+    }
+
+    .scene-save-slot-label {
+      grid-row: 2;
+      align-self: end;
+      width: 100%;
+    }
+
+    .scene-save-slot-empty {
+      grid-row: 1;
+      align-self: center;
+      justify-self: center;
+      width: 100%;
+      color: #d3dae5;
+      text-align: center;
+    }
+
+    .scene-save-delete {
+      position: absolute;
+      z-index: 2;
+      top: 0.3rem;
+      right: 0.3rem;
+      display: grid;
+      width: 1.8rem;
+      height: 1.8rem;
+      place-items: center;
+      padding: 0;
+      border: 1px solid rgb(255 255 255 / 75%);
+      border-radius: 50%;
+      background: rgb(105 24 31 / 92%);
+      color: #fff;
+      font: inherit;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .scene-save-delete:hover,
+    .scene-save-delete:focus-visible {
+      background: #c43b45;
+    }
+
+    @keyframes button-pulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.045); }
+    }
+
+    #scene {
+      cursor: pointer;
+      background: #273449;
+    }
+
+    .audio-toggle {
+      position: absolute;
+      z-index: 6;
+      top: max(1rem, env(safe-area-inset-top));
+      right: max(1rem, env(safe-area-inset-right));
+      display: grid;
+      width: 2.75rem;
+      height: 2.75rem;
+      place-items: center;
+      padding: 0;
+      border: 1px solid rgb(255 229 160 / 75%);
+      border-radius: 50%;
+      background: rgb(8 15 28 / 78%);
+      color: #fff;
+      font-size: 1.35rem;
+      cursor: pointer;
+    }
+
+    .audio-toggle:hover,
+    .audio-toggle:focus-visible {
+      background: #344b68;
+    }
+
+    #audio-status {
+      position: absolute;
+      z-index: 10;
+      top: max(4.25rem, calc(env(safe-area-inset-top) + 3.25rem));
+      right: max(1rem, env(safe-area-inset-right));
+      max-width: min(80%, 24rem);
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.35rem;
+      background: rgb(8 15 28 / 90%);
+      color: #ffe5a0;
+      font-size: 0.8rem;
+    }
+
+    @keyframes scene-enter {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    #scene.scene-entering {
+      animation: scene-enter 900ms ease-out both;
+    }
+
+    @keyframes scene-fade-out {
+      to { opacity: 0; }
+    }
+
+    @keyframes scene-fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    #scene.scene-fading-out {
+      animation: scene-fade-out 0.3s ease-in both;
+    }
+
+    #scene.scene-fading-in {
+      animation: scene-fade-in 0.5s ease-out both;
+    }
+
+    #background {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+    }
+
+    #narration-video {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    #scene.narration-video-mode {
+      background: #000;
+    }
+
+    #scene.narration-video-mode .textbox,
+    #scene.narration-video-mode #character,
+    #scene.narration-video-mode #character-placeholder,
+    #scene.narration-video-mode #opening-copy {
+      display: none;
+    }
+
+    #background.opening-background {
+      animation: opening-drift 9s ease-in-out infinite;
+    }
+
+    #background.opening-background.opening-transition {
+      animation:
+        opening-drift 9s ease-in-out infinite,
+        opening-fade 850ms ease-out both;
+    }
+
+    #background.narration-slide-background {
+      --narration-pan-duration: 30s;
+      animation: narration-pan var(--narration-pan-duration) linear infinite alternate;
+    }
+
+    #background.narration-slide-once {
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: forwards;
+    }
+
+    @keyframes opening-fade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes opening-drift {
+      0%, 100% { transform: scale(1.04) translateY(-0.7%); }
+      50% { transform: scale(1.04) translateY(0.7%); }
+    }
+
+    @keyframes narration-pan {
+      from { transform: scale(1.16) translateX(6%); }
+      to { transform: scale(1.16) translateX(-6%); }
+    }
+
+    #opening-copy {
+      position: absolute;
+      z-index: 3;
+      inset: 0 auto 0 0;
+      display: flex;
+      width: 33%;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4.5rem clamp(1rem, 3vw, 2.5rem) 2rem;
+      background: linear-gradient(90deg, rgb(8 15 28 / 88%), rgb(8 15 28 / 55%));
+      color: #fff;
+      text-align: left;
+      text-shadow: 0 2px 8px rgb(0 0 0 / 80%);
+      pointer-events: none;
+    }
+
+    #opening-copy p {
+      margin: 0;
+      font-size: clamp(0.9rem, 1.8vw, 1.4rem);
+      line-height: 1.65;
+    }
+
+    #opening-copy.opening-transition {
+      animation: opening-fade 850ms ease-out both;
+    }
+
+    #opening-hint {
+      position: absolute;
+      bottom: 5%;
+      left: clamp(1rem, 3vw, 2.5rem);
+      color: #ffe5a0;
+      font-size: clamp(0.65rem, 1.1vw, 0.85rem);
+    }
+
+    #scene.opening .textbox,
+    #scene.opening #character,
+    #scene.opening #character-placeholder {
+      display: none;
+    }
+
+    #character,
+    #character-placeholder {
+      position: absolute;
+      z-index: 1;
+      left: 20%;
+      bottom: 0;
+      object-fit: contain;
+      object-position: center bottom;
+      transform: translateX(-50%);
+      transform-origin: center bottom;
+    }
+
+    #character.pos-left,
+    #character-placeholder.pos-left {
+      left: 20%;
+    }
+
+    #character.pos-center,
+    #character-placeholder.pos-center {
+      left: 50%;
+    }
+
+    #character.pos-right,
+    #character-placeholder.pos-right {
+      left: 76%;
+    }
+
+    #character {
+      top: auto;
+      bottom: 0;
+      width: auto;
+      height: clamp(260px, 84vh, 700px);
+      max-width: 36vw;
+      max-height: 86vh;
+      animation: character-idle 3.8s ease-in-out infinite;
+    }
+
+    #character.pop-in {
+      animation:
+        character-pop-tuing 320ms cubic-bezier(.22, .75, .32, 1) both,
+        character-idle 3.8s ease-in-out 340ms infinite;
+    }
+
+    @keyframes character-idle {
+      0%, 100% { transform: translate(-50%, 0) scale(1); }
+      50% { transform: translate(-50%, -4px) scale(1.008); }
+    }
+
+    @keyframes character-pop-tuing {
+      0% { transform: translate(-50%, 12%) scale(.55); }
+      42% { transform: translate(-50%, -3%) scale(1.13); }
+      58% { transform: translate(-50%, 1.5%) scale(.94); }
+      72% { transform: translate(-50%, -1.2%) scale(1.045); }
+      84% { transform: translate(-50%, 0.4%) scale(.985); }
+      93% { transform: translate(-50%, -0.15%) scale(1.01); }
+      100% { transform: translate(-50%, 0) scale(1); }
+    }
+
+    #character-placeholder {
+      display: grid;
+      width: min(28%, 14rem);
+      height: 34%;
+      place-items: center;
+      padding: 1rem;
+      border: 1px dashed rgb(255 255 255 / 55%);
+      border-radius: 1rem 1rem 0.3rem 0.3rem;
+      background: linear-gradient(145deg, #5c7290, #263750);
+      color: #f5e8bd;
+      text-align: center;
+      font-size: clamp(0.7rem, 1.4vw, 1rem);
+      line-height: 1.5;
+    }
+
+    #character.is-talking {
+      animation: character-talk 320ms ease-in-out infinite;
+    }
+
+    @keyframes character-talk {
+      0%, 100% { transform: translate(-50%, 0) scale(1); }
+      50% { transform: translate(-50%, -6px) scale(1.015); }
+    }
+
+    #ambient-particles {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .textbox {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
+      width: min(92vw, 960px);
+      min-height: clamp(114px, 24vh, 178px);
+      padding: 1.55rem 1.85rem 1.4rem;
+      border-radius: 18px;
+      border: 1.5px solid var(--tb-accent, rgba(255, 212, 121, 0.72));
+      background: var(--tb-panel-bg, linear-gradient(180deg, rgba(12, 20, 38, 0.92), rgba(7, 13, 26, 0.96)));
+      backdrop-filter: blur(10px);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 0 24px rgba(107, 226, 255, 0.12);
+      transform: translateX(-50%);
+      pointer-events: none;
+      animation: textbox-rise 260ms cubic-bezier(.22, 1, .36, 1) both;
+    }
+
+    .textbox::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 229, 160, 0.22);
+      pointer-events: none;
+    }
+
+    @keyframes textbox-rise {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    #choice-panel {
+      position: absolute;
+      z-index: 4;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(1rem, 3vh, 2rem);
+      padding: 1.5rem;
+      background: linear-gradient(90deg, rgb(8 15 28 / 30%), rgb(8 15 28 / 62%), rgb(8 15 28 / 30%));
+    }
+
+    #scene.choice-mode #choice-panel {
+      display: flex;
+    }
+
+    #scene.choice-mode .textbox,
+    #scene.choice-mode #character,
+    #scene.choice-mode #character-placeholder {
+      display: none;
+    }
+
+    #matching-game {
+      position: absolute;
+      z-index: 4;
+      top: 9%;
+      right: 3%;
+      bottom: 24%;
+      left: 3%;
+      display: none;
+      flex-direction: column;
+      gap: clamp(0.35rem, 1vh, 0.75rem);
+      padding: clamp(0.55rem, 1.5vw, 1rem);
+      border: 1px solid rgb(255 229 160 / 85%);
+      border-radius: 0.8rem;
+      background: rgb(8 15 28 / 91%);
+      box-shadow: 0 8px 26px rgb(0 0 0 / 40%);
+      color: #fff;
+    }
+
+    #scene.matching-mode #matching-game {
+      display: flex;
+    }
+
+    #matching-title {
+      margin: 0;
+      color: #ffe5a0;
+      font-size: clamp(0.95rem, 2vw, 1.4rem);
+      text-align: center;
+    }
+
+    #matching-instructions {
+      margin: 0;
+      font-size: clamp(0.65rem, 1.2vw, 0.9rem);
+      text-align: center;
+    }
+
+    #matching-board {
+      display: grid;
+      min-height: 0;
+      flex: 1;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: minmax(0, 1fr);
+      gap: clamp(0.4rem, 2vw, 1.5rem);
+      overflow: hidden;
+    }
+
+    .matching-column {
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+      flex-direction: column;
+      gap: 0.4rem;
+      overflow: hidden;
+    }
+
+    .matching-column-title {
+      margin: 0;
+      color: #d7e6ff;
+      font-size: clamp(0.65rem, 1.2vw, 0.9rem);
+      text-align: center;
+    }
+
+    .matching-items {
+      display: grid;
+      min-height: 0;
+      flex: 1;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      grid-auto-rows: minmax(3, auto);
+      align-content: start;
+      justify-items: center;
+      gap: clamp(0.35rem, 1vw, 0.75rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .matching-item {
+      display: grid;
+      width: min(100%, 12rem);
+      height: clamp(3.5rem, 12vh, 5rem);
+      min-width: 0;
+      min-height: 0;
+      place-items: center;
+      gap: 0.25rem;
+      padding: 0.35rem;
+      border: 1px solid #7186a4;
+      border-radius: 0.55rem;
+      background: rgb(33 51 77 / 92%);
+      color: #fff;
+      font-size: clamp(0.6rem, 1vw, 0.8rem);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .matching-picture {
+      display: block;
+      width: min(100%, clamp(2.25rem, 6vw, 4rem));
+      height: clamp(2.25rem, 8vh, 4rem);
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .matching-target {
+      border-style: dashed;
+      background: rgb(24 38 59 / 78%);
+      font-size: clamp(0.75rem, 1.4vw, 1rem);
+      font-weight: 600;
+    }
+
+    .matching-target.is-filled {
+      border-style: solid;
+      border-color: #9bd8a4;
+      background: rgb(30 74 53 / 90%);
+    }
+
+    .matching-source.is-selected,
+    .matching-source:focus-visible {
+      outline: 3px solid #ffe5a0;
+      outline-offset: 2px;
+    }
+
+    .matching-source:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    .matching-shape {
+      display: block;
+      width: clamp(1.45rem, 4vw, 2.5rem);
+      aspect-ratio: 1;
+      background: #ffe5a0;
+      pointer-events: none;
+    }
+
+    .matching-shape[data-shape="circle"] {
+      border-radius: 50%;
+    }
+
+    .matching-shape[data-shape="square"] {
+      border-radius: 0.15rem;
+      background: #8bc8ff;
+    }
+
+    #matching-footer {
+      display: flex;
+      min-height: 2rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    #matching-status {
+      margin: 0;
+      font-size: clamp(0.6rem, 1vw, 0.8rem);
+    }
+
+    #matching-continue {
+      min-height: 2.25rem;
+      padding: 0.35rem 0.8rem;
+      border: 1px solid #ffe5a0;
+      border-radius: 0.4rem;
+      background: #d7ad58;
+      color: #17213a;
+      font-size: clamp(0.65rem, 1vw, 0.85rem);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #matching-continue:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    #quiz-game,
+    #connect-game {
+      position: absolute;
+      z-index: 4;
+      top: 9%;
+      right: 3%;
+      bottom: 24%;
+      left: 3%;
+      display: none;
+      flex-direction: column;
+      gap: clamp(0.5rem, 1.5vh, 1rem);
+      padding: clamp(0.75rem, 2vw, 1.25rem);
+      border: 1px solid rgb(255 229 160 / 85%);
+      border-radius: 0.8rem;
+      background: rgb(8 15 28 / 94%);
+      box-shadow: 0 8px 26px rgb(0 0 0 / 40%);
+      color: #fff;
+    }
+
+    #scene.quiz-mode #quiz-game,
+    #scene.connect-mode #connect-game {
+      display: flex;
+    }
+
+    #scene.connect-mode #connect-game {
+      gap: 0.35rem;
+      padding: clamp(0.35rem, 1.25vw, 0.8rem);
+    }
+
+    #scene.mini-game-full-mode .textbox,
+    #scene.mini-game-full-mode #character,
+    #scene.mini-game-full-mode #character-placeholder {
+      display: none;
+    }
+
+    #scene.mini-game-full-mode #matching-game,
+    #scene.mini-game-full-mode #quiz-game,
+    #scene.mini-game-full-mode #connect-game {
+      top: 4%;
+      right: 3%;
+      bottom: 4%;
+      left: 3%;
+    }
+
+    #scene.mini-game-dialog-mode #matching-game,
+    #scene.mini-game-dialog-mode #quiz-game,
+    #scene.mini-game-dialog-mode #connect-game {
+      top: 6%;
+      right: 3%;
+      bottom: 26%;
+      left: 40%;
+      gap: clamp(0.3rem, 1vh, 0.65rem);
+      padding: clamp(0.35rem, 1.25vw, 0.8rem);
+    }
+
+    #scene.mini-game-dialog-mode #character {
+      max-width: 32vw;
+    }
+
+    #quiz-title,
+    #connect-title {
+      margin: 0;
+      color: #ffe5a0;
+      font-size: clamp(1rem, 2vw, 1.5rem);
+      text-align: center;
+    }
+
+    #quiz-question,
+    #connect-instructions {
+      margin: 0;
+      text-align: center;
+    }
+
+    #quiz-options {
+      display: grid;
+      min-height: 0;
+      flex: 1;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+      align-content: center;
+      gap: 0.65rem;
+      overflow-y: auto;
+    }
+
+    #quiz-options button,
+    #quiz-continue,
+    #connect-check {
+      min-height: 2.75rem;
+      padding: 0.55rem 0.9rem;
+      border: 1px solid #ffe5a0;
+      border-radius: 0.45rem;
+      background: #21334d;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #quiz-options button:hover:not(:disabled),
+    #quiz-options button:focus-visible,
+    #quiz-continue:not(:disabled):hover,
+    #connect-check:not(:disabled):hover {
+      background: #344b68;
+    }
+
+    #quiz-options button.is-correct {
+      border-color: #9bd8a4;
+      background: #28523a;
+    }
+
+    #quiz-options button:disabled,
+    #quiz-continue:disabled,
+    #connect-check:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    #quiz-status,
+    #connect-status {
+      min-height: 1.25rem;
+      margin: 0;
+      text-align: center;
+    }
+
+    #quiz-footer,
+    #connect-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    #quiz-continue,
+    #connect-check {
+      flex: 0 0 auto;
+      background: #d7ad58;
+      color: #17213a;
+      font-weight: 700;
+    }
+
+    #connect-board {
+      position: relative;
+      display: grid;
+      min-height: 0;
+      flex: 1;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      padding: 0.25rem clamp(0.25rem, 2vw, 1.25rem);
+    }
+
+    #connect-lines {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .connect-column {
+      display: grid;
+      min-width: 0;
+      min-height: 0;
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: clamp(0.25rem, 1vh, 0.6rem);
+    }
+
+    .connect-column-left {
+      grid-column: 1;
+    }
+
+    .connect-column-right {
+      grid-column: 3;
+    }
+
+    .connect-row {
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+      align-items: center;
+      gap: clamp(0.35rem, 1vw, 0.8rem);
+      padding: 0.3rem clamp(0.35rem, 1.5vw, 0.8rem);
+      border: 1px solid #7186a4;
+      border-radius: 0.5rem;
+      background: rgb(33 51 77 / 94%);
+      font-size: clamp(0.65rem, 1.3vw, 0.95rem);
+      overflow: hidden;
+    }
+
+    .connect-row > span {
+      position: relative;
+      z-index: 3;
+      min-width: 0;
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .connect-column-left .connect-row {
+      justify-content: flex-end;
+    }
+
+    .connect-column-left .connect-row > span {
+      text-align: right;
+    }
+
+    .connect-row img {
+      position: relative;
+      z-index: 3;
+      width: clamp(1.5rem, 5vw, 3rem);
+      height: clamp(1.5rem, 5vw, 3rem);
+      flex: 0 0 auto;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .connect-node {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      width: clamp(1.125rem, min(3.5vw, 6vh), 1.75rem);
+      height: clamp(1.125rem, min(3.5vw, 6vh), 1.75rem);
+      flex: 0 0 auto;
+      place-items: center;
+      padding: 0;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #65748b;
+      color: transparent;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .connect-node.is-selected {
+      background: #ffe5a0;
+      box-shadow: 0 0 0 2px rgb(255 229 160 / 28%);
+      transform: scale(1.08);
+    }
+
+    .connect-line {
+      fill: none;
+      stroke-width: 5;
+      stroke-linecap: round;
+      filter: drop-shadow(0 1px 2px rgb(0 0 0 / 70%));
+    }
+
+    #game-popup {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      max-height: none;
+      margin: 0;
+      padding: 1rem;
+      border: 0;
+      background: rgb(3 7 15 / 72%);
+      color: inherit;
+      place-items: center;
+      overflow: auto;
+    }
+
+    #game-popup[open] { display: grid; }
+    #game-popup::backdrop { background: rgb(3 7 15 / 72%); }
+
+    .game-popup-card {
+      width: min(90%, 32rem);
+      padding: clamp(1.25rem, 4vw, 2rem);
+      border: 1px solid #ffe5a0;
+      border-radius: 1rem;
+      background: linear-gradient(145deg, #1d2c43, #0d1421);
+      box-shadow: 0 1rem 3rem rgb(0 0 0 / 55%);
+      text-align: center;
+    }
+
+    #game-popup-message {
+      margin: 0 0 1.25rem;
+      color: #fff;
+      font-size: clamp(1rem, 2.6vw, 1.4rem);
+      line-height: 1.55;
+    }
+
+    #game-popup-close {
+      position: relative;
+      z-index: 100000;
+      pointer-events: auto;
+      touch-action: manipulation;
+      min-height: 2.75rem;
+      padding: 0.55rem 1.25rem;
+      border: 1px solid #ffe5a0;
+      border-radius: 0.5rem;
+      background: #d7ad58;
+      color: #17213a;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @media (orientation: landscape) and (max-height: 400px) {
+      #scene.mini-game-full-mode #matching-game,
+      #scene.mini-game-full-mode #quiz-game,
+      #scene.mini-game-full-mode #connect-game {
+        top: 2%;
+        right: 2%;
+        bottom: 2%;
+        left: 2%;
+      }
+
+      #scene.mini-game-dialog-mode #matching-game,
+      #scene.mini-game-dialog-mode #quiz-game,
+      #scene.mini-game-dialog-mode #connect-game {
+        top: 2%;
+        right: 2%;
+        bottom: 26%;
+        left: 40%;
+        padding: 0.35rem;
+      }
+
+      #scene.mini-game-dialog-mode #matching-game,
+      #scene.mini-game-dialog-mode #quiz-game {
+        gap: 0.25rem;
+      }
+
+      #scene.mini-game-dialog-mode #connect-game {
+        gap: 0.2rem;
+        padding: 0.3rem;
+      }
+
+      #connect-title {
+        font-size: clamp(0.85rem, 3vh, 1.1rem);
+      }
+
+      #connect-instructions {
+        font-size: clamp(0.65rem, 2.4vh, 0.8rem);
+      }
+
+      #connect-board {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 0 0.25rem;
+      }
+
+      .connect-column {
+        gap: 0.15rem;
+      }
+
+      .connect-row {
+        gap: 0.25rem;
+        padding: 0.1rem 0.25rem;
+      }
+
+      .connect-row img {
+        width: clamp(1.35rem, 5vw, 2.25rem);
+        height: clamp(1.35rem, 5vw, 2.25rem);
+      }
+
+      #connect-check {
+        min-height: 2.5rem;
+        padding: 0.25rem 0.55rem;
+      }
+
+      #quiz-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+      }
+
+      #quiz-options button {
+        min-height: 2.5rem;
+        padding: 0.35rem 0.55rem;
+      }
+
+      #quiz-options button:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        justify-self: center;
+        width: min(100%, 16rem);
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 300px) {
+      #connect-instructions {
+        display: none;
+      }
+
+      #connect-check {
+        min-height: 2rem;
+      }
+    }
+
+    @media (orientation: landscape) and (max-width: 900px) and (max-height: 500px) {
+      #background.opening-background,
+      #background.opening-background.opening-transition {
+        animation: opening-fade 850ms ease-out both;
+      }
+    }
+
+    #choice-prompt {
+      max-width: min(90%, 42rem);
+      margin: 0;
+      color: #fff;
+      font-size: clamp(1.25rem, 3vw, 2.2rem);
+      font-weight: 700;
+      text-align: center;
+      text-shadow: 0 2px 10px rgb(0 0 0 / 85%);
+    }
+
+    #choice-options {
+      display: grid;
+      width: min(72%, 30rem);
+      gap: 1rem;
+    }
+
+    #choice-options button {
+      min-height: clamp(3.75rem, 10vh, 5.5rem);
+      padding: 0.8rem 1.25rem;
+      border: 2px solid #ffe5a0;
+      border-radius: 0.25rem;
+      background: rgb(12 24 42 / 90%);
+      color: #fff;
+      font: inherit;
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 160ms ease, transform 160ms ease;
+    }
+
+    #choice-options button:hover,
+    #choice-options button:focus-visible {
+      background: #344b68;
+      transform: translateY(-2px);
+    }
+
+    .textbox img {
+      display: none;
+    }
+
+    #speaker,
+    #dialog {
+      position: relative;
+      margin: 0;
+      pointer-events: none;
+    }
+
+    #speaker {
+      position: absolute;
+      top: -18px;
+      left: 24px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-width: 112px;
+      max-width: 48%;
+      padding: 0.3rem 1.05rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--tb-accent, #ffd479);
+      background: var(--tb-badge-bg, linear-gradient(135deg, #3c2b14, #1f170c));
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+      font-family: "Montserrat", sans-serif;
+      color: #ffe5a0;
+      font-size: clamp(0.76rem, 1.4vw, 1.04rem);
+      font-weight: 700;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    #speaker:empty {
+      display: none;
+    }
+
+    #dialog {
+      width: 100%;
+      max-height: clamp(68px, 16vh, 128px);
+      font-family: "Open Sans", sans-serif;
+      color: #f3f7ff;
+      font-size: clamp(0.86rem, 1.6vw, 1.15rem);
+      line-height: 1.48;
+      font-weight: 600;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      overflow-y: auto;
+    }
+
+    #continue-hint {
+      position: absolute;
+      z-index: 3;
+      right: 18px;
+      bottom: 10px;
+      padding: 0.14rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 229, 160, 0.35);
+      background: rgba(8, 15, 28, 0.85);
+      color: #ffe5a0;
+      font-family: "Open Sans", sans-serif;
+      font-size: clamp(0.6rem, 0.95vw, 0.76rem);
+      font-weight: 600;
+      opacity: 0.95;
+      animation: hint-blink 1.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes hint-blink {
+      50% { opacity: 0.35; }
+    }
+
+    #credits-roll {
+      position: absolute;
+      z-index: 8;
+      inset: 0;
+      display: none;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+      align-items: center;
+      gap: 5%;
+      padding: 5% 7%;
+      overflow: hidden;
+      background: #050609;
+      cursor: default;
+    }
+
+    #scene.credits-mode #credits-roll {
+      display: grid;
+    }
+
+    #scene.credits-mode #background,
+    #scene.credits-mode .audio-toggle,
+    #scene.credits-mode #hud-left-controls,
+    #scene.credits-mode #hud-right-controls,
+    #scene.credits-mode .textbox,
+    #scene.credits-mode #character,
+    #scene.credits-mode #character-placeholder {
+      display: none;
+    }
+
+    #credits-image-frame {
+      position: relative;
+      justify-self: center;
+      width: min(100%, 72vh, 34vw);
+      aspect-ratio: 1;
+      overflow: hidden;
+      border: 1px solid rgb(255 229 160 / 48%);
+      border-radius: clamp(1rem, 3vw, 2rem);
+      background: #111722;
+      box-shadow: 0 1rem 3rem rgb(0 0 0 / 45%);
+    }
+
+    #credits-slide {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 5s ease-in-out;
+    }
+
+    #credits-slide.is-visible {
+      opacity: 1;
+    }
+
+    #credits-image-empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      padding: 1rem;
+      color: #b6c0d0;
+      font-size: clamp(0.75rem, 1.4vw, 1rem);
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    #credits-text-viewport {
+      position: relative;
+      width: 100%;
+      height: min(78vh, 100%);
+      min-height: 0;
+      overflow: hidden;
+      mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
+    }
+
+    #credits-copy {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      color: #f5f0e5;
+      font-size: clamp(0.8rem, 1.55vw, 1.2rem);
+      line-height: 1.9;
+      text-align: center;
+      white-space: pre-line;
+    }
+
+    #credits-copy.is-scrolling {
+      animation: credits-scroll var(--credits-duration) linear both;
+    }
+
+    @keyframes credits-scroll {
+      to {
+        transform: translateY(calc(0px - var(--credits-panel-height) - 100%));
+      }
+    }
+
+    #credits-skip {
+      position: absolute;
+      z-index: 20;
+      pointer-events: auto;
+      top: max(1rem, env(safe-area-inset-top));
+      right: max(1rem, env(safe-area-inset-right));
+      min-height: 2.5rem;
+      padding: 0.45rem 1rem;
+      border: 1px solid #ffe5a0;
+      border-radius: 999px;
+      background: rgb(20 27 39 / 90%);
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #credits-skip:hover,
+    #credits-skip:focus-visible {
+      background: #344b68;
+    }
+
+    #ending {
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      background: #080d1a;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    #ending.ending-entering {
+      animation: scene-fade-in 700ms ease-out both;
+    }
+
+    #ending p {
+      max-width: 34rem;
+      font-size: clamp(1.1rem, 3vw, 1.7rem);
+      line-height: 1.7;
+    }
+
+    #ending span {
+      color: #ffe5a0;
+      font-size: clamp(0.75rem, 1.4vw, 1rem);
+    }
+
+    @media (orientation: portrait) {
+      #game {
+        display: none;
+      }
+
+      #orientation-prompt {
+        display: grid;
+      }
+    }
+
+    @media (max-width: 600px) {
+        #opening-copy {
+          padding: 1.25rem 0.75rem;
+        }
+
+        #opening-hint {
+          left: 0.75rem;
+        }
+
+        #choice-options {
+          width: min(92%, 30rem);
+        }
+    }
+    
+  </style>
+</head>
+<body>
+  <main id="game" aria-label="entropy">
+    <section id="menu" class="screen" aria-label="Menu utama">
+      <p id="menu-message" aria-live="polite">Petualangan Sains &amp; Budaya Nusantara</p>
+      <button id="start-button" class="menu-button" type="button" aria-label="Mulai cerita" title="Mulai cerita">
+        <img id="start-art" src="gui/start_button.webp" alt="">
+        <span class="start-label-pill">Mulai Petualangan</span>
+      </button>
+      <button id="load-scenes-button" type="button" aria-label="Load Scene" title="Muat Scene Tersimpan">
+        <img src="gui/load.webp" alt="">
+        <span>Muat Scene</span>
+      </button>
+      <button id="menu-audio-toggle" class="audio-toggle" type="button" aria-label="Putar musik menu" aria-pressed="false" title="Putar musik menu">♫</button>
+    </section>
+
+    <section id="scene" class="screen hidden" aria-label="Adegan cerita">
+      <img id="background" alt="">
+      <canvas id="ambient-particles" aria-hidden="true"></canvas>
+      <video id="narration-video" class="hidden" aria-hidden="true" tabindex="-1" playsinline preload="auto"></video>
+      <div id="hud-left-controls">
+        <button id="main-menu-button" class="hud-pill-btn touch-target" type="button" aria-label="Kembali ke menu utama" title="Menu utama">⌂ Menu</button>
+        <button id="save-scene-button" class="hud-pill-btn touch-target" type="button" aria-label="Simpan scene" title="Simpan progres">Simpan</button>
+        <button id="auto-play-button" class="hud-pill-btn touch-target" type="button" aria-label="Aktifkan mode Auto" aria-pressed="false" title="Aktifkan mode Auto">Auto</button>
+      </div>
+      <div id="hud-right-controls">
+        <button id="collection-button" class="hud-pill-btn touch-target" type="button" aria-label="Koleksi lencana" title="Koleksi lencana">Lencana (0/5)</button>
+        <button id="hud-sound-button" class="hud-img-btn" type="button" aria-label="Matikan audio" aria-pressed="false" title="Suara"><img src="07_ui_umum/suara.webp" alt="Suara"></button>
+        <button id="skip-button" class="hud-img-btn" type="button" aria-label="Lewati adegan" title="Lewati adegan"><img src="07_ui_umum/lewati_.webp" alt="Lewati"></button>
+        <button id="settings-button" class="hud-img-btn" type="button" aria-label="Pengaturan" title="Pengaturan"><img src="07_ui_umum/pengaturan_.webp" alt="Pengaturan"></button>
+        <button id="pause-button" class="hud-img-btn" type="button" aria-label="Jeda" title="Jeda"><img src="07_ui_umum/pause_.webp" alt="Jeda"></button>
+      </div>
+      <div id="interactive-stage" class="hidden" aria-live="polite"></div>
+      <span id="save-scene-status" class="hidden" role="status" aria-live="polite"></span>
+      <img id="character" class="hidden" alt="">
+      <div id="character-placeholder" class="hidden"></div>
+      <aside id="opening-copy" class="hidden" aria-live="polite">
+        <p id="opening-text"></p>
+        <span id="opening-hint">Klik untuk lanjut</span>
+      </aside>
+      <section id="choice-panel" aria-label="Pilihan cerita" aria-hidden="true">
+        <p id="choice-prompt"></p>
+        <div id="choice-options"></div>
+      </section>
+      <section id="matching-game" class="hidden" aria-label="Mini-game mencocokkan pasangan">
+        <h2 id="matching-title"></h2>
+        <p id="matching-instructions">Cocokkan gambar di kiri dengan teks di kanan.</p>
+        <div id="matching-board"></div>
+        <div id="matching-footer">
+          <p id="matching-status" role="status" aria-live="polite"></p>
+          <button id="matching-continue" type="button" disabled>Lanjutkan cerita</button>
+        </div>
+      </section>
+      <section id="quiz-game" class="hidden" aria-label="Mini-game pilihan ganda">
+        <h2 id="quiz-title"></h2>
+        <p id="quiz-question"></p>
+        <div id="quiz-options"></div>
+        <div id="quiz-footer">
+          <p id="quiz-status" role="status" aria-live="polite"></p>
+          <button id="quiz-continue" type="button" disabled>Lanjutkan</button>
+        </div>
+      </section>
+      <section id="connect-game" class="hidden" aria-label="Mini-game menghubungkan pasangan">
+        <h2 id="connect-title"></h2>
+        <p id="connect-instructions">Klik satu titik di tiap kolom untuk membuat garis penghubung.</p>
+        <div id="connect-board">
+          <svg id="connect-lines" aria-hidden="true"></svg>
+          <div id="connect-left" class="connect-column connect-column-left"></div>
+          <div id="connect-right" class="connect-column connect-column-right"></div>
+        </div>
+        <div id="connect-footer">
+          <p id="connect-status" role="status" aria-live="polite"></p>
+          <button id="connect-check" type="button" disabled>Periksa jawaban</button>
+        </div>
+      </section>
+      <section id="puzzle-game" class="hidden" aria-label="Mini-game puzzle">
+        <h2 id="puzzle-title"></h2>
+        <p id="puzzle-instructions">Pindahkan potongan puzzle dari kiri ke kotak target di kanan.</p>
+        <div id="puzzle-board"></div>
+        <div id="puzzle-footer">
+          <p id="puzzle-status" role="status" aria-live="polite"></p>
+          <button id="puzzle-continue" type="button" disabled>Lanjutkan</button>
+        </div>
+      </section>
+      <dialog id="game-popup" aria-labelledby="game-popup-message">
+        <div class="game-popup-card">
+          <p id="game-popup-message"></p>
+          <button id="game-popup-close" type="button">Coba lagi</button>
+        </div>
+      </dialog>
+      <section id="credits-roll" class="hidden" aria-label="Credit akhir">
+        <div id="credits-image-frame">
+          <img id="credits-slide" alt="">
+          <p id="credits-image-empty">Tambahkan gambar di daftar images pada story/akhir.js.</p>
+        </div>
+        <div id="credits-text-viewport">
+          <div id="credits-copy">
+            <p id="credits-text"></p>
+          </div>
+        </div>
+        <button id="credits-skip" type="button">Lewati</button>
+      </section>
+      <div class="textbox" aria-hidden="true">
+        <img id="textbox-image" src="textbox/textbox.webp" alt="">
+        <p id="speaker"></p>
+        <p id="dialog"></p>
+        <span id="continue-hint">Klik untuk lanjut</span>
+      </div>
+    </section>
+
+    <section id="scene-save-manager" class="hidden" role="dialog" aria-modal="true" aria-labelledby="scene-save-title">
+      <div class="scene-save-panel">
+        <div id="scene-save-header">
+          <h2 id="scene-save-title">Load Scene</h2>
+          <button id="scene-save-close" type="button" aria-label="Tutup">×</button>
+        </div>
+        <p id="scene-save-prompt"></p>
+        <p id="scene-save-status" role="status" aria-live="polite"></p>
+        <div id="scene-save-slots"></div>
+      </div>
+    </section>
+
+    <section id="ending" class="screen hidden" aria-label="Cerita selesai">
+      <p>Bagian cerita ini telah berakhir.<br>Terima kasih telah bermain!</p>
+      <span>Klik atau tekan Enter untuk kembali ke menu utama</span>
+    </section>
+
+    <div id="reward-popup" class="hidden" role="dialog" aria-modal="true" aria-labelledby="reward-popup-title">
+      <div class="reward-popup-card">
+        <img id="reward-popup-bg" class="reward-popup-bg" src="07_ui_umum/popup_berhasil.webp" alt="">
+        <img id="reward-badge-img" class="reward-badge-img hidden" src="" alt="">
+        <h3 id="reward-popup-title" class="reward-popup-title"></h3>
+        <p id="reward-popup-text" class="reward-popup-text"></p>
+        <div id="reward-popup-actions"></div>
+      </div>
+    </div>
+
+    <div id="pause-modal" class="entropy-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="entropy-modal-card" style="text-align:center;">
+        <h2 id="pause-title">Permainan Dijeda</h2>
+        <p style="margin:0 0 1rem;">Animasi, pengatur waktu, dan suara adegan dihentikan sementara.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.65rem;justify-content:center;">
+          <button id="pause-resume-btn" class="hud-pill-btn" type="button">Lanjutkan</button>
+          <button id="pause-settings-btn" class="hud-pill-btn" type="button">Pengaturan</button>
+          <button id="pause-menu-btn" class="hud-pill-btn" type="button">Menu Utama</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings-modal" class="entropy-modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="entropy-modal-card">
+        <h2 id="settings-title">Pengaturan</h2>
+        <div class="setting-row">
+          <label for="setting-mute">Mode Senyap (Bisukan Audio)</label>
+          <input id="setting-mute" type="checkbox">
+        </div>
+        <div class="setting-row">
+          <label for="setting-voice-tts">Sulih Suara Kalimat (Bahasa Indonesia)</label>
+          <input id="setting-voice-tts" type="checkbox">
+        </div>
+        <div class="setting-row">
+          <label for="setting-reduce-motion">Kurangi Gerakan (Transisi Lembut)</label>
+          <input id="setting-reduce-motion" type="checkbox">
+        </div>
+        <div class="setting-row">
+          <label for="setting-text-speed">Kecepatan Teks Dialog</label>
+          <select id="setting-text-speed" style="padding:0.35rem;border-radius:6px;background:#172b4d;color:#fff;border:1px solid rgba(255,255,255,0.3);">
+            <option value="1">Normal</option>
+            <option value="1.6">Cepat</option>
+            <option value="99">Instan</option>
+          </select>
+        </div>
+        <div style="margin-top:1rem;text-align:right;">
+          <button id="settings-close-btn" class="hud-pill-btn" type="button">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="collection-modal" class="entropy-modal hidden" role="dialog" aria-modal="true" aria-labelledby="collection-title">
+      <div class="entropy-modal-card">
+        <h2 id="collection-title">Koleksi Lencana Budaya</h2>
+        <p style="margin:0;font-size:0.86rem;color:#d6e4f7;">Kumpulkan kelima lencana dari setiap percobaan fisika Nusantara.</p>
+        <div id="collection-grid" class="badge-collection-grid"></div>
+        <div style="text-align:right;">
+          <button id="collection-close-btn" class="hud-pill-btn" type="button">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <span id="audio-status" class="hidden" role="status" aria-live="polite"></span>
+  </main>
+  <section id="orientation-prompt" aria-labelledby="orientation-title">
+    <div>
+      <h1 id="orientation-title">Gunakan layar landscape</h1>
+      <p>Putar ponsel ke posisi menyamping untuk memainkan game.</p>
+      <button id="orientation-button" type="button">Coba kunci landscape</button>
+      <p id="orientation-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <script src="story/normal.js?v=20261216f"></script>
+  <script src="story/common.js?v=20261216f"></script>
+  <script src="story/adventure.js?v=20261216f"></script>
+  <script src="story/ending_adventure.js?v=20261216f"></script>
+  <script src="story/ending_normal.js?v=20261216f"></script>
+  <script src="story/akhir.js?v=20261216f"></script>
+  <script src="story/character-textbox-styles.js?v=20261216f"></script>
+  <script src="js/entropy-assets.js?v=20261216f"></script>
+  <script src="js/entropy-minigames.js?v=20261216f"></script>
+  <script>
+    "use strict";
+
+    const storyRoutes = window.storyRoutes;
+
+    // Adegan pembuka tanpa karakter/textbox. Salin satu object untuk menambahkannya.
+    const openingScenes = [
+      // Scene pembuka 1 - perjalanan dimulai (backgrounds/scene1.webp).
+      {
+        bg: "scene1.webp",
+        text: "Di sebuah desa yang letaknya tidak jauh dari kota, nampak seorang anak sedang berlari tergesa-gesa menuju suatu tempat."
+      },
+      // Scene pembuka 2 - tiba di sekolah (backgrounds/scene2.webp).
+      {
+        bg: "scene2.webp",
+        text: "Ternyata anak itu adalah Satya, seorang siswa kelas dua SD Negeri Sayap. \"Ayo dong jangan kesiangan lagi, semoga aku tidak ditinggal teman-teman kelas!\""
+      },
+    ];
+
+    const elements = {
+      game: document.querySelector("#game"),
+      menu: document.querySelector("#menu"),
+      scene: document.querySelector("#scene"),
+      ending: document.querySelector("#ending"),
+      startButton: document.querySelector("#start-button"),
+      startArt: document.querySelector("#start-art"),
+      loadScenesButton: document.querySelector("#load-scenes-button"),
+      menuMessage: document.querySelector("#menu-message"),
+      autoPlayButton: document.querySelector("#auto-play-button"),
+      saveSceneButton: document.querySelector("#save-scene-button"),
+      mainMenuButton: document.querySelector("#main-menu-button"),
+      saveSceneStatus: document.querySelector("#save-scene-status"),
+      sceneSaveManager: document.querySelector("#scene-save-manager"),
+      sceneSaveTitle: document.querySelector("#scene-save-title"),
+      sceneSavePrompt: document.querySelector("#scene-save-prompt"),
+      sceneSaveStatus: document.querySelector("#scene-save-status"),
+      sceneSaveSlots: document.querySelector("#scene-save-slots"),
+      sceneSaveClose: document.querySelector("#scene-save-close"),
+      background: document.querySelector("#background"),
+      narrationVideo: document.querySelector("#narration-video"),
+      openingCopy: document.querySelector("#opening-copy"),
+      openingText: document.querySelector("#opening-text"),
+      character: document.querySelector("#character"),
+      characterPlaceholder: document.querySelector("#character-placeholder"),
+      speaker: document.querySelector("#speaker"),
+      dialog: document.querySelector("#dialog"),
+      textboxImage: document.querySelector("#textbox-image"),
+      continueHint: document.querySelector("#continue-hint"),
+      choicePanel: document.querySelector("#choice-panel"),
+      choicePrompt: document.querySelector("#choice-prompt"),
+      choiceOptions: document.querySelector("#choice-options"),
+      matchingGame: document.querySelector("#matching-game"),
+      matchingTitle: document.querySelector("#matching-title"),
+      matchingBoard: document.querySelector("#matching-board"),
+      matchingStatus: document.querySelector("#matching-status"),
+      matchingContinue: document.querySelector("#matching-continue"),
+      quizGame: document.querySelector("#quiz-game"),
+      quizTitle: document.querySelector("#quiz-title"),
+      quizQuestion: document.querySelector("#quiz-question"),
+      quizOptions: document.querySelector("#quiz-options"),
+      quizStatus: document.querySelector("#quiz-status"),
+      quizContinue: document.querySelector("#quiz-continue"),
+      connectGame: document.querySelector("#connect-game"),
+      connectTitle: document.querySelector("#connect-title"),
+      connectBoard: document.querySelector("#connect-board"),
+      connectLines: document.querySelector("#connect-lines"),
+      connectLeft: document.querySelector("#connect-left"),
+      connectRight: document.querySelector("#connect-right"),
+      connectStatus: document.querySelector("#connect-status"),
+      connectCheck: document.querySelector("#connect-check"),
+      puzzleGame: document.querySelector("#puzzle-game"),
+      puzzleTitle: document.querySelector("#puzzle-title"),
+      puzzleBoard: document.querySelector("#puzzle-board"),
+      puzzleStatus: document.querySelector("#puzzle-status"),
+      puzzleContinue: document.querySelector("#puzzle-continue"),
+      gamePopup: document.querySelector("#game-popup"),
+      gamePopupMessage: document.querySelector("#game-popup-message"),
+      gamePopupClose: document.querySelector("#game-popup-close"),
+      creditsRoll: document.querySelector("#credits-roll"),
+      creditsImage: document.querySelector("#credits-slide"),
+      creditsImageEmpty: document.querySelector("#credits-image-empty"),
+      creditsTextViewport: document.querySelector("#credits-text-viewport"),
+      creditsCopy: document.querySelector("#credits-copy"),
+      creditsText: document.querySelector("#credits-text"),
+      creditsSkip: document.querySelector("#credits-skip"),
+      orientationButton: document.querySelector("#orientation-button"),
+      orientationStatus: document.querySelector("#orientation-status"),
+      menuAudioToggle: document.querySelector("#menu-audio-toggle"),
+      audioStatus: document.querySelector("#audio-status")
+    };
+
+    const MENU_MUSIC = "audio/music/menu.mp3";
+    const SCENE_SAVE_STORAGE_KEY = "kisahSatyaSceneSaves.v1";
+    const MAX_SAVED_SCENES = 4;
+    const SCENE_FADE_OUT_DURATION_MS = 300;
+    const SCENE_FADE_IN_DURATION_MS = 500;
+    const AUTO_READ_WORDS_PER_MINUTE = 160;
+    const CREDIT_FADE_DURATION_MS = 5000;
+    const CREDIT_SLIDE_INTERVAL_MS = 10000;
+    const backgroundMusic = new Audio();
+    backgroundMusic.loop = true;
+    backgroundMusic.preload = "none";
+    const soundEffect = new Audio();
+    soundEffect.preload = "none";
+    let currentMusicPath = null;
+    let audioMuted = false;
+
+    let currentRoute = "common";
+    let storyIndex = 0;
+    let openingIndex = 0;
+    let interstitialNarration = false;
+    let autoModeActive = false;
+    let autoAdvanceTimer = null;
+    let typingTimer = null;
+    let currentText = "";
+    let currentSpeakerName = "";
+    let characterIndex = 0;
+    let activeCharacterFileName = null;
+    let sceneRenderId = 0;
+    let characterIntroPending = false;
+    let pendingCharacterIntro = null;
+    let sceneTransitioning = false;
+    let sceneTransitionTimer = null;
+    let matchingState = null;
+    let selectedMatchingKey = null;
+    let quizState = null;
+    let puzzleState = null;
+    let connectState = null;
+    let creditImages = [];
+    let creditImageIndex = 0;
+    let creditSlideTimer = null;
+    let creditSlideTransitionTimer = null;
+    let creditsFinishTimer = null;
+    let creditsFinished = false;
+    let popupReturnFocus = null;
+    let sceneSaveManagerMode = "load";
+    let saveSceneStatusTimer = null;
+    let audioStatusTimer = null;
+    let gamePaused = false;
+    let settingsOpenedFromPause = false;
+    let gameSettings = {
+      reduceMotion: window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      textSpeedMultiplier: 1,
+      voiceTts: false
+    };
+    let gameProgress = {
+      badges: {},
+      completedMissions: {},
+      candiMemory: null,
+      pretestScore: null,
+      posttestScore: null
+    };
+
+    const interactiveEls = {
+      stage: document.querySelector("#interactive-stage"),
+      collectionBtn: document.querySelector("#collection-button"),
+      hudSoundBtn: document.querySelector("#hud-sound-button"),
+      skipBtn: document.querySelector("#skip-button"),
+      settingsBtn: document.querySelector("#settings-button"),
+      pauseBtn: document.querySelector("#pause-button"),
+      rewardPopup: document.querySelector("#reward-popup"),
+      rewardPopupBg: document.querySelector("#reward-popup-bg"),
+      rewardBadgeImg: document.querySelector("#reward-badge-img"),
+      rewardPopupTitle: document.querySelector("#reward-popup-title"),
+      rewardPopupText: document.querySelector("#reward-popup-text"),
+      rewardPopupActions: document.querySelector("#reward-popup-actions"),
+      pauseModal: document.querySelector("#pause-modal"),
+      pauseResumeBtn: document.querySelector("#pause-resume-btn"),
+      pauseSettingsBtn: document.querySelector("#pause-settings-btn"),
+      pauseMenuBtn: document.querySelector("#pause-menu-btn"),
+      settingsModal: document.querySelector("#settings-modal"),
+      settingMute: document.querySelector("#setting-mute"),
+      settingVoiceTts: document.querySelector("#setting-voice-tts"),
+      settingReduceMotion: document.querySelector("#setting-reduce-motion"),
+      settingTextSpeed: document.querySelector("#setting-text-speed"),
+      settingsCloseBtn: document.querySelector("#settings-close-btn"),
+      collectionModal: document.querySelector("#collection-modal"),
+      collectionGrid: document.querySelector("#collection-grid"),
+      collectionCloseBtn: document.querySelector("#collection-close-btn")
+    };
+
+    if (gameSettings.reduceMotion) {
+      document.body.classList.add("reduce-motion");
+      interactiveEls.settingReduceMotion.checked = true;
+    }
+
+    function updateCollectionBadgeCount() {
+      const count = Object.keys(gameProgress.badges).filter((k) => gameProgress.badges[k]).length;
+      interactiveEls.collectionBtn.textContent = `Lencana (${count}/5)`;
+    }
+
+    function openCollectionModal() {
+      const badges = window.EntropyAssets ? window.EntropyAssets.BADGES : {};
+      interactiveEls.collectionGrid.replaceChildren();
+      Object.values(badges).forEach((b) => {
+        const unlocked = Boolean(gameProgress.badges[b.id]);
+        const card = document.createElement("div");
+        card.className = "badge-slot-card" + (unlocked ? " is-unlocked" : "");
+        card.innerHTML =
+          `<img src="${unlocked ? b.unlocked : b.locked}" alt="${b.name}">` +
+          `<strong style="color:${unlocked ? "#ffd479" : "#9db0cc"}">${b.name}</strong>` +
+          `<span>${unlocked ? "Sudah dikoleksi ✓" : "Terkunci"}</span>`;
+        interactiveEls.collectionGrid.appendChild(card);
+      });
+      interactiveEls.collectionModal.classList.remove("hidden");
+    }
+
+    function setGamePaused(nextPaused) {
+      gamePaused = Boolean(nextPaused);
+      if (window.EntropyMiniGames) window.EntropyMiniGames.setPaused(gamePaused);
+      if (gamePaused) {
+        stopAutoMode();
+        backgroundMusic.pause();
+        soundEffect.pause();
+        if (!elements.narrationVideo.paused) elements.narrationVideo.pause();
+        interactiveEls.pauseModal.classList.remove("hidden");
+      } else {
+        interactiveEls.pauseModal.classList.add("hidden");
+        if (!audioMuted && currentMusicPath && elements.menu.classList.contains("hidden")) {
+          playAudio(backgroundMusic, "musik latar");
+        }
+      }
+    }
+
+    interactiveEls.collectionBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openCollectionModal();
+    });
+    interactiveEls.collectionCloseBtn.addEventListener("click", () => {
+      interactiveEls.collectionModal.classList.add("hidden");
+    });
+    interactiveEls.hudSoundBtn.addEventListener("click", (e) => toggleAudio(e));
+    interactiveEls.pauseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setGamePaused(!gamePaused);
+    });
+    interactiveEls.pauseResumeBtn.addEventListener("click", () => setGamePaused(false));
+    interactiveEls.pauseSettingsBtn.addEventListener("click", () => {
+      settingsOpenedFromPause = true;
+      interactiveEls.pauseModal.classList.add("hidden");
+      interactiveEls.settingMute.checked = audioMuted;
+      interactiveEls.settingReduceMotion.checked = gameSettings.reduceMotion;
+      interactiveEls.settingsModal.classList.remove("hidden");
+    });
+    interactiveEls.pauseMenuBtn.addEventListener("click", () => {
+      settingsOpenedFromPause = false;
+      setGamePaused(false);
+      returnToMainMenu();
+    });
+    interactiveEls.settingsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      settingsOpenedFromPause = false;
+      interactiveEls.settingMute.checked = audioMuted;
+      interactiveEls.settingReduceMotion.checked = gameSettings.reduceMotion;
+      interactiveEls.settingsModal.classList.remove("hidden");
+    });
+    interactiveEls.settingsCloseBtn.addEventListener("click", () => {
+      interactiveEls.settingsModal.classList.add("hidden");
+      if (settingsOpenedFromPause && gamePaused) {
+        interactiveEls.pauseModal.classList.remove("hidden");
+      }
+      settingsOpenedFromPause = false;
+    });
+    interactiveEls.settingMute.addEventListener("change", (e) => {
+      audioMuted = e.target.checked;
+      backgroundMusic.muted = audioMuted;
+      soundEffect.muted = audioMuted;
+      elements.narrationVideo.muted = audioMuted;
+      if (audioMuted && window.speechSynthesis) window.speechSynthesis.cancel();
+      updateAudioControls();
+    });
+    if (interactiveEls.settingVoiceTts) {
+      interactiveEls.settingVoiceTts.addEventListener("change", (e) => {
+        gameSettings.voiceTts = e.target.checked;
+        if (!gameSettings.voiceTts && window.speechSynthesis) window.speechSynthesis.cancel();
+      });
+    }
+    interactiveEls.settingReduceMotion.addEventListener("change", (e) => {
+      gameSettings.reduceMotion = e.target.checked;
+      document.body.classList.toggle("reduce-motion", gameSettings.reduceMotion);
+    });
+    interactiveEls.settingTextSpeed.addEventListener("change", (e) => {
+      gameSettings.textSpeedMultiplier = Number(e.target.value) || 1;
+    });
+    interactiveEls.skipBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const steps = storyRoutes[currentRoute] || [];
+      const cur = steps[storyIndex];
+      if (elements.scene.classList.contains("opening") && !interstitialNarration) {
+        openingIndex = openingScenes.length;
+        renderOpeningScene();
+        return;
+      }
+      if (cur && cur.type === "narration_video") {
+        advanceNarrationVideo();
+        return;
+      }
+      if (cur && (!cur.type || cur.type === "narration" || cur.type === "narration_slide")) {
+        clearTimeout(typingTimer);
+        typingTimer = null;
+        storyIndex += 1;
+        renderScene();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !elements.scene.classList.contains("hidden")) {
+        if (!interactiveEls.settingsModal.classList.contains("hidden")) {
+          interactiveEls.settingsModal.classList.add("hidden");
+          if (settingsOpenedFromPause && gamePaused) {
+            interactiveEls.pauseModal.classList.remove("hidden");
+          }
+          settingsOpenedFromPause = false;
+        } else if (!interactiveEls.collectionModal.classList.contains("hidden")) {
+          interactiveEls.collectionModal.classList.add("hidden");
+        } else {
+          setGamePaused(!gamePaused);
+        }
+      }
+    });
+
+    window.EntropyGame = {
+      isMuted: () => audioMuted,
+      isReducedMotion: () => gameSettings.reduceMotion,
+      getProgress: () => gameProgress,
+      hasBadge: (id) => Boolean(gameProgress.badges[id]),
+      awardBadge: (id) => {
+        gameProgress.badges[id] = true;
+        updateCollectionBadgeCount();
+      },
+      markVillageMissionDone: (id) => {
+        gameProgress.completedMissions[id] = true;
+      },
+      setCandiMemory: (id) => {
+        gameProgress.candiMemory = id;
+      },
+      setPretestScore: (score, total) => {
+        gameProgress.pretestScore = { score, total };
+      },
+      setPosttestScore: (score, total) => {
+        gameProgress.posttestScore = { score, total };
+      },
+      speakLine: (speaker, text) => {
+        speakDialogueLine(speaker, text);
+      },
+      setBackground: (src) => {
+        elements.background.src = src;
+      },
+      duckMusic: (duck) => {
+        backgroundMusic.volume = duck ? 0.25 : 1;
+      },
+      playSfx: (src) => {
+        if (!src || audioMuted) return;
+        soundEffect.src = src;
+        soundEffect.currentTime = 0;
+        playAudio(soundEffect, "efek suara");
+      },
+      openCollectionModal,
+      showRewardPopup: ({ success, badgeImg, title, text, onContinue, onRetry }) => {
+        const A = window.EntropyAssets;
+        interactiveEls.rewardPopupBg.src = success ? A.UI.popupBerhasil : A.UI.popupGagal;
+        if (success && badgeImg) {
+          interactiveEls.rewardBadgeImg.src = badgeImg;
+          interactiveEls.rewardBadgeImg.classList.remove("hidden");
+        } else {
+          interactiveEls.rewardBadgeImg.classList.add("hidden");
+        }
+        interactiveEls.rewardPopupTitle.textContent = title || "";
+        interactiveEls.rewardPopupText.textContent = text || "";
+        interactiveEls.rewardPopupActions.replaceChildren();
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sprite-action-btn touch-target";
+        const img = document.createElement("img");
+        const normalSrc = success ? A.UI.lanjut : A.UI.ulangi;
+        const hoverSrc = success ? A.UI.lanjutH : A.UI.ulangiH;
+        img.src = normalSrc;
+        img.alt = "";
+        const span = document.createElement("span");
+        span.textContent = success ? "Lanjut" : "Ulangi";
+        btn.append(img, span);
+        btn.addEventListener("mouseenter", () => { img.src = hoverSrc; });
+        btn.addEventListener("focus", () => { img.src = hoverSrc; });
+        btn.addEventListener("mouseleave", () => { img.src = normalSrc; });
+        btn.addEventListener("blur", () => { img.src = normalSrc; });
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          interactiveEls.rewardPopup.classList.add("hidden");
+          if (success && onContinue) onContinue();
+          if (!success && onRetry) onRetry();
+        });
+        interactiveEls.rewardPopupActions.appendChild(btn);
+        interactiveEls.rewardPopup.classList.remove("hidden");
+        btn.focus();
+      }
+    };
+
+    elements.startButton.addEventListener("click", () => startGame());
+    elements.loadScenesButton.addEventListener("click", () => {
+      openSceneSaveManager("load");
+    });
+    elements.autoPlayButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      toggleAutoMode();
+    });
+    elements.saveSceneButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      saveCurrentScene();
+    });
+    elements.mainMenuButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      returnToMainMenu();
+    });
+    elements.sceneSaveClose.addEventListener("click", closeSceneSaveManager);
+    elements.sceneSaveManager.addEventListener("click", (event) => {
+      if (event.target === elements.sceneSaveManager) closeSceneSaveManager();
+    });
+    elements.sceneSaveSlots.addEventListener("click", handleSceneSaveSlotClick);
+
+    elements.scene.addEventListener("click", handleSceneClick);
+    elements.background.addEventListener("animationend", (event) => {
+      if (event.animationName === "angry-background-shake") {
+        elements.background.classList.remove("angry-background-shaking");
+      }
+    });
+    elements.narrationVideo.addEventListener("ended", advanceNarrationVideo);
+    elements.narrationVideo.addEventListener("error", () => {
+      const videoPath = elements.narrationVideo.getAttribute("src");
+      if (videoPath) {
+        console.error(
+          `Video scene tidak dapat dimuat: ${videoPath}`,
+          elements.narrationVideo.error
+        );
+      }
+    });
+    elements.matchingGame.addEventListener("click", handleMatchingClick);
+    elements.matchingGame.addEventListener("dragstart", handleMatchingDragStart);
+    elements.matchingGame.addEventListener("dragover", handleMatchingDragOver);
+    elements.matchingGame.addEventListener("drop", handleMatchingDrop);
+    elements.matchingContinue.addEventListener("click", advanceMatchingScene);
+    elements.quizGame.addEventListener("click", handleQuizClick);
+    elements.quizContinue.addEventListener("click", advanceQuizScene);
+    elements.connectGame.addEventListener("click", handleConnectClick);
+    elements.connectCheck.addEventListener("click", handleConnectCheck);
+    elements.puzzleGame.addEventListener("click", handlePuzzleClick);
+    elements.puzzleContinue.addEventListener("click", advancePuzzleScene);
+    // Native modal dialog uses the browser top layer, above every game overlay.
+    elements.gamePopup.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      dismissGamePopup();
+    });
+    elements.gamePopupClose.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      dismissGamePopup();
+    });
+    elements.creditsSkip.addEventListener("pointerdown", (event) => {
+      event.stopPropagation();
+    });
+    elements.creditsSkip.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      finishCredits(true);
+    });
+    elements.creditsCopy.addEventListener("animationend", (event) => {
+      if (event.animationName === "credits-scroll") finishCredits(false);
+    });
+    elements.orientationButton.addEventListener("click", requestLandscapeMode);
+    window.addEventListener("resize", () => {
+      if (connectState) drawConnectLines();
+    });
+    elements.menuAudioToggle.addEventListener("click", toggleAudio);
+    elements.ending.addEventListener("click", returnToMainMenu);
+    document.addEventListener("keydown", (event) => {
+      if (elements.gamePopup.open) {
+        if (event.code === "Escape") {
+          event.preventDefault();
+          dismissGamePopup();
+        } else if (event.code === "Tab") {
+          event.preventDefault();
+          elements.gamePopupClose.focus();
+        }
+        return;
+      }
+      if (!elements.sceneSaveManager.classList.contains("hidden")) {
+        if (event.code === "Escape") {
+          event.preventDefault();
+          closeSceneSaveManager();
+        }
+        return;
+      }
+      if (event.code !== "Space" && event.code !== "Enter") return;
+      if (event.target instanceof Element &&
+          event.target.closest("button, input, select, #interactive-stage, #pause-modal, #settings-modal, #collection-modal, #reward-popup")) return;
+      if (!elements.ending.classList.contains("hidden")) {
+        event.preventDefault();
+        returnToMainMenu();
+        return;
+      }
+      if (elements.scene.classList.contains("hidden")) return;
+      event.preventDefault();
+      handleSceneClick();
+    });
+
+    function updateAutoPlayButton() {
+      const label = autoModeActive ? "Matikan mode Auto" : "Aktifkan mode Auto";
+      elements.autoPlayButton.setAttribute("aria-label", label);
+      elements.autoPlayButton.setAttribute("aria-pressed", String(autoModeActive));
+      elements.autoPlayButton.title = label;
+    }
+
+    function stopAutoMode() {
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+      autoModeActive = false;
+      updateAutoPlayButton();
+    }
+
+    function getAutoReadDelay(text) {
+      const words = String(text || "").trim().match(/\S+/g);
+      return words
+        ? Math.ceil((words.length * 60_000) / AUTO_READ_WORDS_PER_MINUTE)
+        : 0;
+    }
+
+    function scheduleAutoAdvance(text) {
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+      if (!autoModeActive) return;
+
+      autoAdvanceTimer = window.setTimeout(() => {
+        autoAdvanceTimer = null;
+        if (autoModeActive) handleSceneClick();
+      }, getAutoReadDelay(text));
+    }
+
+    function isAutoAdvanceStep(step) {
+      if (!step || typeof step !== "object") return false;
+      if (step.type === "narration" || step.type === "narration_slide") return true;
+      return step.type === undefined || step.type === "dialog";
+    }
+
+    function scheduleAutoAdvanceForCurrentScene() {
+      if (!autoModeActive || elements.scene.classList.contains("hidden") || sceneTransitioning) return;
+
+      if (elements.scene.classList.contains("opening") && !interstitialNarration) {
+        const opening = openingScenes[openingIndex];
+        if (!opening) {
+          stopAutoMode();
+          return;
+        }
+        scheduleAutoAdvance(opening.text);
+        return;
+      }
+
+      const steps = storyRoutes[currentRoute];
+      const step = Array.isArray(steps) ? steps[storyIndex] : null;
+      if (!isAutoAdvanceStep(step)) {
+        stopAutoMode();
+        return;
+      }
+      if (step.type === "narration" || step.type === "narration_slide") {
+        scheduleAutoAdvance(step.text);
+        return;
+      }
+      if (characterIntroPending || typingTimer !== null) return;
+      if (characterIndex >= currentText.length) {
+        scheduleAutoAdvance(currentText.join(""));
+      }
+    }
+
+    function toggleAutoMode() {
+      if (autoModeActive) {
+        stopAutoMode();
+        return;
+      }
+      autoModeActive = true;
+      updateAutoPlayButton();
+      scheduleAutoAdvanceForCurrentScene();
+    }
+
+    function startGame(savedScene = null) {
+      stopAutoMode();
+      stopNarrationVideo();
+      sceneRenderId += 1;
+      characterIntroPending = false;
+      pendingCharacterIntro = null;
+      activeCharacterFileName = null;
+      clearTimeout(typingTimer);
+      clearTimeout(sceneTransitionTimer);
+      clearTimeout(creditsFinishTimer);
+      clearTimeout(saveSceneStatusTimer);
+      typingTimer = null;
+      sceneTransitionTimer = null;
+      creditsFinishTimer = null;
+      saveSceneStatusTimer = null;
+      sceneTransitioning = false;
+      creditsFinished = false;
+      stopCreditsSlideshow();
+      stopSoundEffect();
+      stopBackgroundMusic();
+      elements.menu.classList.add("hidden");
+      if (window.EntropyMiniGames) window.EntropyMiniGames.clearStageWork();
+      interactiveEls.stage.classList.add("hidden");
+      interactiveEls.stage.classList.remove("is-active");
+      interactiveEls.stage.replaceChildren();
+      interactiveEls.rewardPopup.classList.add("hidden");
+      interactiveEls.pauseModal.classList.add("hidden");
+      gamePaused = false;
+      elements.sceneSaveManager.classList.add("hidden");
+      elements.scene.classList.remove("hidden");
+      elements.scene.classList.remove("scene-fading-out", "scene-fading-in");
+      elements.scene.classList.remove("scene-entering");
+      elements.scene.classList.remove(
+        "opening",
+        "choice-mode",
+        "matching-mode",
+        "mini-game-full-mode",
+        "mini-game-dialog-mode",
+        "quiz-mode",
+        "connect-mode",
+        "puzzle-mode",
+        "credits-mode"
+      );
+      elements.background.classList.remove(
+        "opening-background",
+        "opening-transition",
+        "narration-slide-background",
+        "narration-slide-once",
+        "angry-background-shaking"
+      );
+      elements.openingCopy.classList.remove("opening-transition");
+      elements.openingCopy.classList.add("hidden");
+      elements.creditsRoll.classList.add("hidden");
+      elements.matchingGame.classList.add("hidden");
+      elements.quizGame.classList.add("hidden");
+      elements.connectGame.classList.add("hidden");
+      elements.puzzleGame.classList.add("hidden");
+      puzzleState = null;
+      selectedPuzzlePieceKey = null;
+      elements.gamePopup.classList.add("hidden");
+      elements.saveSceneStatus.classList.add("hidden");
+      elements.scene.style.removeProperty("background");
+      void elements.scene.offsetWidth;
+      elements.scene.classList.add("scene-entering");
+      const loadingStoryScene = savedScene && savedScene.stage === "story";
+      if (savedScene && savedScene.progress && typeof savedScene.progress === "object") {
+        gameProgress = {
+          badges: { ...(savedScene.progress.badges || {}) },
+          completedMissions: { ...(savedScene.progress.completedMissions || {}) },
+          candiMemory: savedScene.progress.candiMemory || null,
+          pretestScore: savedScene.progress.pretestScore || null,
+          posttestScore: savedScene.progress.posttestScore || null
+        };
+      } else if (!savedScene) {
+        gameProgress = { badges: {}, completedMissions: {}, candiMemory: null, pretestScore: null, posttestScore: null };
+      }
+      updateCollectionBadgeCount();
+      storyIndex = loadingStoryScene ? savedScene.index : 0;
+      currentRoute = loadingStoryScene ? savedScene.route : "common";
+      openingIndex = savedScene && savedScene.stage === "opening"
+        ? savedScene.index
+        : savedScene ? openingScenes.length : 0;
+      interstitialNarration = false;
+      elements.ending.classList.add("hidden");
+      elements.ending.classList.remove("ending-entering");
+      if (loadingStoryScene) renderScene();
+      else renderOpeningScene();
+    }
+
+    function isValidSavedScene(save) {
+      if (save === null) return true;
+      if (!save || typeof save !== "object" || typeof save.preview !== "string" ||
+          !(save.preview.startsWith("backgrounds/") ||
+            save.preview.startsWith("gambar_slide/"))) {
+        return false;
+      }
+
+      if (save.stage === "opening") {
+        return Number.isInteger(save.index) &&
+          save.index >= 0 &&
+          save.index < openingScenes.length;
+      }
+
+      if (save.stage !== "story" || typeof save.route !== "string") return false;
+      const route = storyRoutes[save.route];
+      return Array.isArray(route) &&
+        Number.isInteger(save.index) &&
+        save.index >= 0 &&
+        save.index < route.length;
+    }
+
+    function readSceneSaves() {
+      let serialized;
+      try {
+        serialized = window.localStorage.getItem(SCENE_SAVE_STORAGE_KEY);
+      } catch (error) {
+        console.error("Tidak dapat membaca penyimpanan scene:", error);
+        throw new Error("Penyimpanan scene browser tidak dapat diakses.");
+      }
+      if (serialized === null) return Array(MAX_SAVED_SCENES).fill(null);
+
+      let savedScenes;
+      try {
+        savedScenes = JSON.parse(serialized);
+      } catch (error) {
+        console.error("Data save scene tidak dapat dibaca:", error);
+        throw new Error("Data save scene rusak dan tidak dapat dibaca.");
+      }
+
+      if (!Array.isArray(savedScenes) ||
+          savedScenes.length !== MAX_SAVED_SCENES ||
+          savedScenes.some((save) => !isValidSavedScene(save))) {
+        const error = new TypeError("Data save scene tidak sesuai format.");
+        console.error("Data save scene tidak valid:", error);
+        throw new Error("Data save scene tidak valid. Coba muat ulang game.");
+      }
+      return savedScenes;
+    }
+
+    function writeSceneSaves(savedScenes) {
+      try {
+        window.localStorage.setItem(
+          SCENE_SAVE_STORAGE_KEY,
+          JSON.stringify(savedScenes)
+        );
+      } catch (error) {
+        console.error("Tidak dapat menyimpan scene:", error);
+        throw new Error("Browser tidak dapat menyimpan scene.");
+      }
+    }
+
+    function getCurrentSceneSave() {
+      if (elements.scene.classList.contains("opening") && !interstitialNarration) {
+        const opening = openingScenes[openingIndex];
+        if (!opening) throw new Error("Scene pembuka saat ini tidak dapat disimpan.");
+        return {
+          stage: "opening",
+          index: openingIndex,
+          preview: `backgrounds/${opening.bg}`
+        };
+      }
+
+      const route = storyRoutes[currentRoute];
+      const step = Array.isArray(route) ? route[storyIndex] : null;
+      if (!step) throw new Error("Scene saat ini tidak dapat disimpan.");
+
+      let preview = "";
+      if (elements.scene.classList.contains("credits-mode")) {
+        preview = elements.creditsImage.getAttribute("src") ||
+          (step.credits.images.length > 0 ? step.credits.images[0] : "");
+      } else if (typeof step.bg === "string" && step.bg) {
+        preview = `backgrounds/${step.bg}`;
+      }
+      if (!preview.startsWith("backgrounds/") &&
+          !preview.startsWith("gambar_slide/")) {
+        preview = "backgrounds/menu.webp";
+      }
+
+      return {
+        stage: "story",
+        route: currentRoute,
+        index: storyIndex,
+        preview,
+        progress: {
+          badges: { ...gameProgress.badges },
+          completedMissions: { ...gameProgress.completedMissions },
+          candiMemory: gameProgress.candiMemory
+        }
+      };
+    }
+
+    function describeSavedScene(save) {
+      if (!save) return "Kosong";
+      if (save.stage === "opening") return `Prolog · Pembukaan ${save.index + 1}`;
+      const route = storyRoutes[save.route];
+      const step = Array.isArray(route) ? route[save.index] : null;
+      const stageNames = {
+        etalase: "Babak 1 · Etalase Keris",
+        hutan: "Babak 2 · Hutan & Bhuto",
+        pretest: "Pre-Test · Pengetahuan Awal",
+        perahu: "Babak 2 · Dermaga Perahu",
+        desa_hub: "Babak 3 · Desa Tanjung Harapan",
+        candi: "Babak 4 · Pelataran Candi",
+        epilog: "Babak 5 · Pameran Museum",
+        posttest: "Post-Test · Evaluasi Sains & Budaya"
+      };
+      if (step && step.stage && stageNames[step.stage]) return stageNames[step.stage];
+      if (save.route === "common") return "Babak 1 · Sekolah & Museum";
+      if (save.route === "adventure") return "Babak 2 · Petualangan";
+      if (save.route === "normal") return "Jalur Museum Biasa";
+      if (save.route === "ending_adventure" || save.route === "ending_normal") return "Meja Aktivitas Museum";
+      if (save.route === "akhir") return "Penutup & Kredit";
+      return "Adegan Tersimpan";
+    }
+
+    function renderSceneSaveSlots(savedScenes) {
+      elements.sceneSaveSlots.replaceChildren();
+      savedScenes.forEach((save, index) => {
+        const slot = document.createElement("div");
+        slot.className = "scene-save-slot";
+
+        const loadButton = document.createElement("button");
+        loadButton.type = "button";
+        loadButton.className = "scene-save-load";
+        loadButton.dataset.saveSlot = String(index);
+        loadButton.disabled = sceneSaveManagerMode === "load" && save === null;
+        if (save) {
+          const image = document.createElement("img");
+          image.className = "scene-save-slot-image";
+          image.src = save.preview;
+          image.alt = "";
+          loadButton.append(image);
+        }
+
+        const label = document.createElement("span");
+        label.className = "scene-save-slot-label";
+        if (save) {
+          const badgeCount = save.progress && save.progress.badges
+            ? Object.values(save.progress.badges).filter(Boolean).length
+            : 0;
+          label.textContent = `${describeSavedScene(save)} (${badgeCount}/5)`;
+        } else {
+          label.textContent = `Slot ${index + 1}`;
+        }
+        loadButton.append(label);
+        if (!save) {
+          const empty = document.createElement("span");
+          empty.className = "scene-save-slot-empty";
+          empty.textContent = "Kosong";
+          loadButton.append(empty);
+        }
+        slot.append(loadButton);
+
+        if (save && sceneSaveManagerMode === "load") {
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "scene-save-delete";
+          deleteButton.dataset.saveSlot = String(index);
+          deleteButton.setAttribute("aria-label", `Hapus Scene ${index + 1}`);
+          deleteButton.title = `Hapus Scene ${index + 1}`;
+          deleteButton.textContent = "×";
+          slot.append(deleteButton);
+        }
+
+        elements.sceneSaveSlots.append(slot);
+      });
+    }
+
+    function openSceneSaveManager(mode) {
+      stopAutoMode();
+      sceneSaveManagerMode = mode;
+      elements.sceneSaveTitle.textContent =
+        mode === "replace" ? "Ganti Save" : "Load Scene";
+      elements.sceneSavePrompt.textContent =
+        mode === "replace"
+          ? "Semua slot terisi. Pilih scene yang ingin diganti."
+          : "Pilih scene tersimpan untuk memulai.";
+      elements.sceneSaveStatus.textContent = "";
+      elements.sceneSaveSlots.replaceChildren();
+
+      try {
+        const savedScenes = readSceneSaves();
+        renderSceneSaveSlots(savedScenes);
+        if (mode === "load" && savedScenes.every((save) => save === null)) {
+          elements.sceneSavePrompt.textContent = "Belum ada scene tersimpan.";
+        }
+      } catch (error) {
+        elements.sceneSaveStatus.textContent = error.message;
+      }
+
+      elements.sceneSaveManager.classList.remove("hidden");
+      elements.sceneSaveClose.focus();
+    }
+
+    function closeSceneSaveManager() {
+      elements.sceneSaveManager.classList.add("hidden");
+      sceneSaveManagerMode = "load";
+    }
+
+    function showSaveSceneStatus(message) {
+      clearTimeout(saveSceneStatusTimer);
+      elements.saveSceneStatus.textContent = message;
+      elements.saveSceneStatus.classList.remove("hidden");
+      saveSceneStatusTimer = window.setTimeout(() => {
+        elements.saveSceneStatus.classList.add("hidden");
+        saveSceneStatusTimer = null;
+      }, 3000);
+    }
+
+    function saveCurrentScene() {
+      try {
+        const savedScenes = readSceneSaves();
+        const emptySlot = savedScenes.findIndex((save) => save === null);
+        if (emptySlot < 0) {
+          openSceneSaveManager("replace");
+          return;
+        }
+
+        savedScenes[emptySlot] = getCurrentSceneSave();
+        writeSceneSaves(savedScenes);
+        showSaveSceneStatus(`Scene disimpan ke slot ${emptySlot + 1}.`);
+      } catch (error) {
+        console.error("Tidak dapat menyimpan scene saat ini:", error);
+        showSaveSceneStatus(error.message);
+      }
+    }
+
+    function deleteSceneSave(slotIndex) {
+      try {
+        const savedScenes = readSceneSaves();
+        if (savedScenes[slotIndex] === null) return;
+        savedScenes[slotIndex] = null;
+        writeSceneSaves(savedScenes);
+        renderSceneSaveSlots(savedScenes);
+        elements.sceneSaveStatus.textContent = `Scene ${slotIndex + 1} dihapus.`;
+        if (savedScenes.every((save) => save === null)) {
+          elements.sceneSavePrompt.textContent = "Belum ada scene tersimpan.";
+        }
+      } catch (error) {
+        console.error("Tidak dapat menghapus save scene:", error);
+        elements.sceneSaveStatus.textContent = error.message;
+      }
+    }
+
+    function handleSceneSaveSlotClick(event) {
+      const deleteButton = event.target.closest(".scene-save-delete");
+      if (deleteButton && sceneSaveManagerMode === "load") {
+        const slotIndex = Number(deleteButton.dataset.saveSlot);
+        if (Number.isInteger(slotIndex) &&
+            slotIndex >= 0 &&
+            slotIndex < MAX_SAVED_SCENES) {
+          deleteSceneSave(slotIndex);
+        }
+        return;
+      }
+
+      const loadButton = event.target.closest(".scene-save-load");
+      if (!loadButton || !elements.sceneSaveSlots.contains(loadButton)) return;
+
+      const slotIndex = Number(loadButton.dataset.saveSlot);
+      if (!Number.isInteger(slotIndex) ||
+          slotIndex < 0 ||
+          slotIndex >= MAX_SAVED_SCENES) {
+        return;
+      }
+
+      try {
+        const savedScenes = readSceneSaves();
+        if (sceneSaveManagerMode === "load") {
+          const savedScene = savedScenes[slotIndex];
+          if (savedScene) startGame(savedScene);
+          return;
+        }
+
+        savedScenes[slotIndex] = getCurrentSceneSave();
+        writeSceneSaves(savedScenes);
+        closeSceneSaveManager();
+        showSaveSceneStatus(`Save di slot ${slotIndex + 1} telah diganti.`);
+      } catch (error) {
+        console.error("Tidak dapat memproses save scene:", error);
+        elements.sceneSaveStatus.textContent = error.message;
+      }
+    }
+
+    async function requestLandscapeMode() {
+      const orientation = screen.orientation;
+      if (!orientation || typeof orientation.lock !== "function") {
+        elements.orientationStatus.textContent =
+          "Penguncian otomatis tidak tersedia. Putar ponsel ke posisi landscape.";
+        return;
+      }
+
+      elements.orientationButton.disabled = true;
+      elements.orientationStatus.textContent = "Mencoba mengaktifkan landscape...";
+      let enteredFullscreen = false;
+      try {
+        if (!document.fullscreenElement &&
+            typeof document.documentElement.requestFullscreen === "function") {
+          await document.documentElement.requestFullscreen();
+          enteredFullscreen = true;
+        }
+        await orientation.lock("landscape");
+        elements.orientationStatus.textContent = "Landscape aktif.";
+      } catch (error) {
+        elements.orientationStatus.textContent =
+          "Penguncian otomatis gagal. Putar ponsel ke posisi landscape.";
+        console.error("Tidak dapat mengunci orientasi landscape:", error);
+        if (enteredFullscreen && typeof document.exitFullscreen === "function") {
+          try {
+            await document.exitFullscreen();
+          } catch (exitError) {
+            console.error("Tidak dapat keluar dari mode layar penuh:", exitError);
+          }
+        }
+      } finally {
+        elements.orientationButton.disabled = false;
+      }
+    }
+
+    function returnToMainMenu() {
+      stopAutoMode();
+      stopNarrationVideo();
+      clearTimeout(typingTimer);
+      sceneRenderId += 1;
+      characterIntroPending = false;
+      pendingCharacterIntro = null;
+      activeCharacterFileName = null;
+      clearTimeout(sceneTransitionTimer);
+      clearTimeout(creditsFinishTimer);
+      clearTimeout(saveSceneStatusTimer);
+      typingTimer = null;
+      sceneTransitionTimer = null;
+      creditsFinishTimer = null;
+      saveSceneStatusTimer = null;
+      sceneTransitioning = false;
+      creditsFinished = false;
+      stopCreditsSlideshow();
+      stopSoundEffect();
+      storyIndex = 0;
+      currentRoute = "common";
+      openingIndex = 0;
+      interstitialNarration = false;
+      if (window.EntropyMiniGames) window.EntropyMiniGames.clearStageWork();
+      interactiveEls.stage.classList.add("hidden");
+      interactiveEls.stage.classList.remove("is-active");
+      interactiveEls.stage.replaceChildren();
+      interactiveEls.rewardPopup.classList.add("hidden");
+      interactiveEls.pauseModal.classList.add("hidden");
+      gamePaused = false;
+      elements.sceneSaveManager.classList.add("hidden");
+      elements.saveSceneStatus.classList.add("hidden");
+      elements.scene.classList.add("hidden");
+      elements.scene.classList.remove("scene-fading-out", "scene-fading-in");
+      elements.ending.classList.add("hidden");
+      elements.ending.classList.remove("ending-entering");
+      elements.creditsRoll.classList.add("hidden");
+      elements.scene.classList.remove("credits-mode");
+      elements.menu.classList.remove("hidden");
+      if (!audioMuted) playMenuMusic();
+    }
+
+    function renderOpeningScene() {
+      if (openingIndex >= openingScenes.length) {
+        elements.scene.classList.remove("opening");
+        elements.background.classList.remove("opening-background");
+        elements.openingCopy.classList.add("hidden");
+        renderScene();
+        return;
+      }
+
+      const opening = openingScenes[openingIndex];
+      interactiveEls.skipBtn.classList.remove("hidden");
+      updateSceneAudio(opening);
+      showNarration(opening.bg, opening.text, { openingScene: true });
+      if (autoModeActive) scheduleAutoAdvance(opening.text);
+    }
+
+    function showNarration(background, text, {
+      openingScene = false,
+      slideBackground = false,
+      slideLoop = true
+    } = {}) {
+      elements.scene.classList.add("opening");
+      elements.background.classList.remove(
+        "opening-background",
+        "narration-slide-background",
+        "narration-slide-once"
+      );
+      elements.background.classList.toggle("opening-background", openingScene);
+      if (slideBackground) {
+        void elements.background.offsetWidth;
+        elements.background.classList.add("narration-slide-background");
+        if (!slideLoop) elements.background.classList.add("narration-slide-once");
+      }
+      elements.background.classList.remove("opening-transition");
+      elements.openingCopy.classList.remove("opening-transition");
+      elements.background.addEventListener("load", () => {
+        if (openingScene) {
+          elements.background.classList.add("opening-transition");
+        }
+        elements.openingCopy.classList.add("opening-transition");
+      }, { once: true });
+      elements.background.onerror = () => {
+        elements.background.removeAttribute("src");
+        elements.scene.style.background = "#17243a";
+        elements.openingCopy.classList.add("opening-transition");
+      };
+      elements.background.src = `backgrounds/${background}`;
+      elements.openingText.textContent = text;
+      elements.openingCopy.classList.remove("hidden");
+      elements.character.classList.add("hidden");
+      elements.characterPlaceholder.classList.add("hidden");
+    }
+
+    function stopNarrationVideo() {
+      elements.narrationVideo.pause();
+      elements.narrationVideo.onerror = null;
+      elements.narrationVideo.removeAttribute("src");
+      elements.narrationVideo.load();
+      elements.narrationVideo.classList.add("hidden");
+      elements.background.classList.remove(
+        "opening-background",
+        "opening-transition",
+        "narration-slide-background",
+        "narration-slide-once"
+      );
+      elements.background.classList.remove("hidden");
+      elements.scene.classList.remove("narration-video-mode");
+    }
+
+    function renderNarrationVideo(step) {
+      const videoName = typeof step.video === "string" ? step.video.trim() : "";
+      if (!videoName) {
+        throw new TypeError('Scene narration_video harus memiliki properti "video".');
+      }
+
+      const videoPath = `backgrounds/${videoName.replace(/^\.\//, "")}`;
+      const video = elements.narrationVideo;
+      elements.scene.classList.remove("opening", "scene-entering");
+      elements.scene.classList.add("narration-video-mode");
+      elements.background.classList.add("hidden");
+      elements.background.onerror = null;
+      elements.background.removeAttribute("src");
+      elements.openingCopy.classList.add("hidden");
+      elements.character.classList.add("hidden");
+      elements.characterPlaceholder.classList.add("hidden");
+      elements.speaker.textContent = "";
+      elements.dialog.textContent = "";
+      video.classList.remove("hidden");
+      video.muted = audioMuted;
+      video.loop = false;
+      video.setAttribute("src", videoPath);
+      video.load();
+
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch((error) => {
+          if (video.getAttribute("src") !== videoPath ||
+              (error.name === "AbortError" && video.paused)) return;
+          if (error.name === "NotAllowedError" && !video.muted) {
+            video.muted = true;
+            video.play().catch(() => {});
+            return;
+          }
+          console.error(`Video scene tidak dapat diputar: ${videoPath}`, error);
+        });
+      }
+    }
+
+    function advanceNarrationVideo() {
+      const steps = storyRoutes[currentRoute];
+      const step = Array.isArray(steps) ? steps[storyIndex] : null;
+      if (!step || step.type !== "narration_video" || sceneTransitioning) return;
+
+      elements.narrationVideo.pause();
+      transitionScene(() => {
+        storyIndex += 1;
+        renderScene();
+      });
+    }
+
+    function applyCharacterPosition(position) {
+      const targets = [elements.character, elements.characterPlaceholder];
+      for (const el of targets) {
+        el.classList.remove("pos-left", "pos-center", "pos-right");
+        el.style.removeProperty("left");
+      }
+
+      const normalized = typeof position === "string" ? position.trim().toLowerCase() : "";
+      if (normalized === "kiri" || normalized === "left") {
+        targets.forEach((el) => el.classList.add("pos-left"));
+      } else if (normalized === "tengah" || normalized === "center") {
+        targets.forEach((el) => el.classList.add("pos-center"));
+      } else if (normalized === "kanan" || normalized === "right") {
+        targets.forEach((el) => el.classList.add("pos-right"));
+      } else if (normalized) {
+        targets.forEach((el) => {
+          el.style.left = normalized;
+        });
+      } else {
+        targets.forEach((el) => el.classList.add("pos-left"));
+      }
+    }
+
+    function renderScene() {
+      const renderId = ++sceneRenderId;
+      stopNarrationVideo();
+      if (window.EntropyMiniGames) window.EntropyMiniGames.clearStageWork();
+      interactiveEls.stage.classList.add("hidden");
+      interactiveEls.stage.classList.remove("is-active");
+      interactiveEls.stage.replaceChildren();
+      interactiveEls.rewardPopup.classList.add("hidden");
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+      characterIntroPending = false;
+      pendingCharacterIntro = null;
+      clearTimeout(typingTimer);
+      typingTimer = null;
+      elements.background.classList.remove("angry-background-shaking");
+      stopCreditsSlideshow();
+      elements.scene.classList.remove("choice-mode");
+      elements.scene.classList.remove(
+        "matching-mode",
+        "mini-game-full-mode",
+        "mini-game-dialog-mode"
+      );
+      elements.scene.classList.remove(
+        "quiz-mode",
+        "connect-mode",
+        "puzzle-mode",
+        "credits-mode"
+      );
+      elements.creditsRoll.classList.add("hidden");
+      elements.matchingGame.classList.add("hidden");
+      elements.matchingBoard.replaceChildren();
+      matchingState = null;
+      selectedMatchingKey = null;
+      quizState = null;
+      elements.quizGame.classList.add("hidden");
+      elements.quizOptions.replaceChildren();
+      elements.connectGame.classList.add("hidden");
+      elements.connectLeft.replaceChildren();
+      elements.connectRight.replaceChildren();
+      elements.connectLines.replaceChildren();
+      connectState = null;
+      elements.puzzleGame.classList.add("hidden");
+      elements.puzzleBoard.replaceChildren();
+      puzzleState = null;
+      selectedPuzzlePieceKey = null;
+      elements.choicePanel.setAttribute("aria-hidden", "true");
+      elements.choiceOptions.replaceChildren();
+      const steps = storyRoutes[currentRoute];
+      if (!Array.isArray(steps)) {
+        throw new Error(`Jalur cerita "${currentRoute}" tidak ditemukan.`);
+      }
+
+      if (storyIndex >= steps.length) {
+        const nextRoute = {
+          adventure: "ending_adventure",
+          normal: "ending_normal",
+          ending_adventure: "akhir",
+          ending_normal: "akhir"
+        }[currentRoute];
+        if (nextRoute) {
+          if (!Array.isArray(storyRoutes[nextRoute])) {
+            throw new Error(`Jalur cerita "${nextRoute}" tidak ditemukan.`);
+          }
+          currentRoute = nextRoute;
+          storyIndex = 0;
+          renderScene();
+          return;
+        }
+        stopAutoMode();
+        stopSoundEffect();
+        stopBackgroundMusic();
+        elements.scene.classList.add("hidden");
+        elements.ending.classList.remove("ending-entering");
+        void elements.ending.offsetWidth;
+        elements.ending.classList.remove("hidden");
+        elements.ending.classList.add("ending-entering");
+        return;
+      }
+
+      const step = steps[storyIndex];
+      const isSkippableStep = Boolean(
+        step && (!step.type || ["narration", "narration_slide", "narration_video", "dialog"].includes(step.type))
+      );
+      interactiveEls.skipBtn.classList.toggle("hidden", !isSkippableStep);
+      if (!isAutoAdvanceStep(step)) stopAutoMode();
+      updateSceneAudio(step);
+      interstitialNarration = false;
+      if (step.type === "narration" || step.type === "narration_slide") {
+        interstitialNarration = true;
+        showNarration(step.bg || "", step.text || "", {
+          slideBackground: step.type === "narration_slide",
+          slideLoop: step.slide_loop !== false
+        });
+        if (autoModeActive) scheduleAutoAdvance(step.text);
+        return;
+      }
+
+      if (step.type === "narration_video") {
+        renderNarrationVideo(step);
+        return;
+      }
+
+      if (step.type === "credits") {
+        renderCredits(step);
+        return;
+      }
+
+      if (step.type === "interactive") {
+        elements.scene.classList.remove("scene-entering", "opening");
+        elements.openingCopy.classList.add("hidden");
+        elements.character.classList.add("hidden");
+        elements.characterPlaceholder.classList.add("hidden");
+        elements.speaker.textContent = "";
+        elements.dialog.textContent = "";
+        elements.scene.classList.add("mini-game-full-mode");
+        if (step.bg) elements.background.src = `backgrounds/${step.bg}`;
+        const mg = window.EntropyMiniGames;
+        const container = interactiveEls.stage;
+        const advanceNext = () => {
+          transitionScene(() => {
+            storyIndex += 1;
+            renderScene();
+          });
+        };
+        if (step.stage === "etalase") {
+          mg.runEtalaseStage(container, (route) => selectStoryRoute(route));
+        } else if (step.stage === "hutan") {
+          mg.runHutanBhutoStage(container, () => advanceNext());
+        } else if (step.stage === "pretest") {
+          mg.runPreTestStage(container, () => advanceNext());
+        } else if (step.stage === "perahu") {
+          mg.runPerahuStage(container, () => advanceNext());
+        } else if (step.stage === "desa_hub") {
+          const openHub = () => {
+            mg.runDesaHubStage(container, (missionId) => {
+              if (missionId === "candi") {
+                advanceNext();
+              } else if (missionId === "angklung") {
+                mg.runAngklungStage(container, openHub);
+              } else if (missionId === "rumah") {
+                mg.runRumahStage(container, openHub);
+              } else if (missionId === "sumpit") {
+                mg.runSumpitStage(container, openHub);
+              } else if (missionId === "egrang") {
+                mg.runEgrangStage(container, openHub);
+              }
+            });
+          };
+          openHub();
+        } else if (step.stage === "candi") {
+          mg.runCandiStage(container, () => advanceNext());
+        } else if (step.stage === "epilog") {
+          mg.runEpilogStage(container, (action) => {
+            if (action === "replay_desa") {
+              const desaIdx = storyRoutes.adventure.findIndex((s) => s.stage === "desa_hub");
+              storyIndex = desaIdx >= 0 ? desaIdx : 0;
+              renderScene();
+            } else if (action === "posttest" || action === "activity") {
+              selectStoryRoute("ending_adventure");
+            } else {
+              selectStoryRoute("akhir");
+            }
+          });
+        } else if (step.stage === "posttest") {
+          mg.runPostTestStage(container, (action) => {
+            if (action === "replay_desa") {
+              const desaIdx = storyRoutes.adventure.findIndex((s) => s.stage === "desa_hub");
+              currentRoute = "adventure";
+              storyIndex = desaIdx >= 0 ? desaIdx : 0;
+              renderScene();
+            } else {
+              advanceNext();
+            }
+          });
+        }
+        return;
+      }
+
+      applyCharacterTextboxStyle(step.char, step.textbox);
+      applyCharacterPosition(step.position);
+      elements.scene.classList.remove("scene-entering");
+      elements.background.classList.remove("opening-background");
+      elements.background.classList.remove("opening-transition");
+      elements.background.classList.remove("narration-slide-background", "narration-slide-once");
+      elements.openingCopy.classList.remove("opening-transition");
+      elements.openingCopy.classList.add("hidden");
+      elements.scene.classList.remove("opening");
+      elements.background.src = `backgrounds/${step.bg || ""}`;
+      elements.background.onerror = () => {
+        elements.background.removeAttribute("src");
+        elements.scene.style.background =
+          "radial-gradient(ellipse at 50% 85%, #304466, transparent 65%), #17243a";
+      };
+
+      if (step.type === "choice") {
+        renderChoice(step);
+        return;
+      }
+
+      if (["matching", "multiple-choice", "connect", "puzzle"].includes(step.type)) {
+        renderMiniGamePresentation(step, renderId);
+        if (step.type === "matching") renderMatchingGame(step);
+        else if (step.type === "multiple-choice") renderQuizGame(step);
+        else if (step.type === "connect") renderConnectGame(step);
+        else renderPuzzleGame(step);
+        return;
+      }
+
+      elements.speaker.textContent = "";
+      elements.dialog.textContent = "";
+      currentText = Array.from(String(step.text || ""));
+      characterIndex = 0;
+      characterIntroPending = Boolean(step.char);
+      let dialogueStarted = false;
+      const beginDialogue = () => {
+        if (renderId !== sceneRenderId || dialogueStarted) return;
+        dialogueStarted = true;
+        characterIntroPending = false;
+        pendingCharacterIntro = null;
+        currentSpeakerName = step.speaker || "";
+        elements.speaker.textContent = currentSpeakerName;
+        if (step.char) elements.character.classList.add("is-talking");
+        speakDialogueLine(currentSpeakerName, step.text || "");
+        typeNextCharacter(step.typing_speed);
+      };
+      pendingCharacterIntro = characterIntroPending ? beginDialogue : null;
+      showCharacter(step.char, step.expression, renderId, beginDialogue);
+    }
+
+    function renderMiniGamePresentation(step, renderId) {
+      const hasDialogue = Boolean(step.speaker || step.text || step.char);
+      elements.scene.classList.add(
+        hasDialogue ? "mini-game-dialog-mode" : "mini-game-full-mode"
+      );
+      elements.speaker.textContent = "";
+      elements.dialog.textContent = "";
+      currentText = Array.from(String(step.text || ""));
+      characterIndex = 0;
+      characterIntroPending = Boolean(hasDialogue && step.char);
+      let dialogueStarted = false;
+      const beginDialogue = () => {
+        if (renderId !== sceneRenderId || dialogueStarted) return;
+        dialogueStarted = true;
+        characterIntroPending = false;
+        pendingCharacterIntro = null;
+        currentSpeakerName = step.speaker || "";
+        elements.speaker.textContent = currentSpeakerName;
+        if (step.char) elements.character.classList.add("is-talking");
+        speakDialogueLine(currentSpeakerName, step.text || "");
+        typeNextCharacter(step.typing_speed);
+      };
+      pendingCharacterIntro = characterIntroPending ? beginDialogue : null;
+      showCharacter(
+        hasDialogue ? step.char : "",
+        step.expression,
+        renderId,
+        beginDialogue
+      );
+    }
+
+    function startAngryBackgroundShake(expression) {
+      if (expression !== "marah" || gameSettings.reduceMotion) return;
+      elements.background.classList.remove("angry-background-shaking");
+      void elements.background.offsetWidth;
+      elements.background.classList.add("angry-background-shaking");
+    }
+
+    function renderCredits(step) {
+      const credits = step.credits;
+      if (!credits || typeof credits.text !== "string" || !credits.text.trim() ||
+          !Array.isArray(credits.images) ||
+          credits.images.some((image) => typeof image !== "string" || !image.trim())) {
+        throw new TypeError("Scene credits harus memiliki teks dan daftar path gambar.");
+      }
+
+      const speed = credits.speed === undefined ? 24 : credits.speed;
+      if (typeof speed !== "number" || !Number.isFinite(speed) || speed <= 0) {
+        throw new TypeError("Kecepatan credit harus berupa angka positif.");
+      }
+
+      creditsFinished = false;
+      creditImages = credits.images;
+      creditImageIndex = 0;
+      elements.creditsSkip.textContent = "Lewati";
+      elements.creditsText.textContent = credits.text;
+      elements.creditsImage.classList.remove("is-visible");
+      elements.creditsImageEmpty.classList.toggle("hidden", creditImages.length > 0);
+      elements.creditsRoll.classList.remove("hidden");
+      elements.scene.classList.add("credits-mode");
+
+      if (creditImages.length > 0) {
+        showCreditSlide();
+        creditSlideTimer = window.setInterval(showCreditSlide, CREDIT_SLIDE_INTERVAL_MS);
+      } else {
+        elements.creditsImage.removeAttribute("src");
+      }
+
+      const panelHeight = elements.creditsTextViewport.clientHeight;
+      const scrollDistance = elements.creditsCopy.scrollHeight + panelHeight;
+      elements.creditsCopy.style.setProperty("--credits-panel-height", `${panelHeight}px`);
+      elements.creditsCopy.style.setProperty(
+        "--credits-duration",
+        `${scrollDistance / speed}s`
+      );
+      elements.creditsCopy.classList.remove("is-scrolling");
+      void elements.creditsCopy.offsetWidth;
+      elements.creditsCopy.classList.add("is-scrolling");
+    }
+
+    function showCreditSlide() {
+      const imagePath = creditImages[creditImageIndex];
+      creditImageIndex = (creditImageIndex + 1) % creditImages.length;
+      const loadSlide = () => {
+        creditSlideTransitionTimer = null;
+        elements.creditsImage.onload = () => {
+          elements.creditsImageEmpty.classList.add("hidden");
+          elements.creditsImage.classList.add("is-visible");
+        };
+        elements.creditsImage.onerror = () => {
+          elements.creditsImageEmpty.classList.remove("hidden");
+          console.error(`Gambar credit tidak dapat dimuat: ${imagePath}`);
+        };
+        elements.creditsImage.src = imagePath;
+      };
+
+      if (elements.creditsImage.getAttribute("src") &&
+          elements.creditsImage.classList.contains("is-visible")) {
+        elements.creditsImage.classList.remove("is-visible");
+        creditSlideTransitionTimer = window.setTimeout(
+          loadSlide,
+          CREDIT_FADE_DURATION_MS
+        );
+        return;
+      }
+
+      loadSlide();
+    }
+
+    function stopCreditsSlideshow() {
+      if (creditSlideTimer !== null) {
+        clearInterval(creditSlideTimer);
+        creditSlideTimer = null;
+      }
+      if (creditSlideTransitionTimer !== null) {
+        clearTimeout(creditSlideTransitionTimer);
+        creditSlideTransitionTimer = null;
+      }
+      creditImages = [];
+      creditImageIndex = 0;
+      elements.creditsImage.onload = null;
+      elements.creditsImage.onerror = null;
+      elements.creditsImage.classList.remove("is-visible");
+      elements.creditsImage.removeAttribute("src");
+    }
+
+    function finishCredits(skip) {
+      if (creditsFinished) return;
+      creditsFinished = true;
+      stopCreditsSlideshow();
+      elements.creditsCopy.classList.remove("is-scrolling");
+      if (skip) {
+        returnToMainMenu();
+        return;
+      }
+
+      elements.scene.classList.add("scene-fading-out");
+      creditsFinishTimer = window.setTimeout(returnToMainMenu, 650);
+    }
+
+    function renderMatchingGame(step) {
+      const pairs = step.matching && step.matching.pairs;
+      if (!Array.isArray(pairs) || pairs.length === 0) {
+        throw new TypeError("Scene matching harus memiliki daftar pasangan.");
+      }
+
+      const ids = new Set();
+      for (const pair of pairs) {
+        if (!pair || typeof pair !== "object") {
+          throw new TypeError("Setiap pasangan matching harus berupa object.");
+        }
+        const hasImage = typeof pair.image === "string" && pair.image.trim() !== "";
+        const shape = pair.shape || pair.id;
+        if (typeof pair.id !== "string" || !pair.id.trim() ||
+            typeof pair.label !== "string" || !pair.label.trim() || ids.has(pair.id) ||
+            (pair.image !== undefined && !hasImage) ||
+            (!hasImage && !["circle", "square"].includes(shape))) {
+          throw new TypeError("Setiap pasangan harus memiliki id unik, label, dan gambar atau bentuk.");
+        }
+        ids.add(pair.id);
+      }
+
+      matchingState = { pairs, completed: new Set() };
+      elements.scene.classList.add("matching-mode");
+      elements.matchingTitle.textContent = step.matching.title || "Cocokkan pasangan";
+      elements.matchingBoard.replaceChildren();
+      elements.matchingStatus.textContent =
+        "Seret gambar dari kiri ke kotak teks di kanan, atau pilih gambar lalu kotak teks.";
+      elements.matchingContinue.disabled = true;
+      elements.matchingGame.classList.remove("hidden");
+
+      const targetColumn = createMatchingColumn("Teks pasangan", pairs, true);
+      const sourceColumn = createMatchingColumn("Gambar yang bisa dipindah", [...pairs].reverse(), false);
+      elements.matchingBoard.append(sourceColumn, targetColumn);
+    }
+
+    function createMatchingColumn(title, pairs, isTarget) {
+      const column = document.createElement("div");
+      column.className = "matching-column";
+      const heading = document.createElement("p");
+      heading.className = "matching-column-title";
+      heading.textContent = title;
+      const items = document.createElement("div");
+      items.className = "matching-items";
+
+      for (const pair of pairs) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `matching-item ${isTarget ? "matching-target" : "matching-source"}`;
+        button.dataset.matchingKey = pair.id;
+        button.setAttribute("aria-label", isTarget
+          ? `Teks pasangan: ${pair.label}`
+          : `Pindahkan gambar ${pair.label}`);
+        if (!isTarget) {
+          button.draggable = true;
+          button.dataset.matchingSource = "";
+          button.setAttribute("aria-pressed", "false");
+        } else {
+          button.dataset.matchingTarget = "";
+          button.setAttribute("aria-dropeffect", "move");
+        }
+
+        if (isTarget) {
+          const label = document.createElement("span");
+          label.textContent = pair.label;
+          button.append(label);
+        } else if (pair.image) {
+          const image = document.createElement("img");
+          image.className = "matching-picture";
+          image.src = pair.image;
+          image.alt = "";
+          image.addEventListener("error", () => {
+            if (!image.isConnected) return;
+            const message = `Gambar mini-game tidak dapat dimuat: ${pair.image}`;
+            elements.matchingStatus.textContent = message;
+            console.error(message);
+          });
+          button.append(image);
+        } else {
+          const shape = document.createElement("span");
+          shape.className = "matching-shape";
+          shape.dataset.shape = pair.shape || pair.id;
+          shape.setAttribute("aria-hidden", "true");
+          button.append(shape);
+        }
+        items.append(button);
+      }
+
+      column.append(heading, items);
+      return column;
+    }
+
+    function handleMatchingClick(event) {
+      event.stopPropagation();
+      if (!(event.target instanceof Element) || !matchingState) return;
+
+      const source = event.target.closest("[data-matching-source]");
+      if (source && !source.disabled) {
+        selectedMatchingKey = source.dataset.matchingKey;
+        for (const item of elements.matchingGame.querySelectorAll("[data-matching-source]")) {
+          const selected = item === source;
+          item.classList.toggle("is-selected", selected);
+          item.setAttribute("aria-pressed", String(selected));
+        }
+        elements.matchingStatus.textContent =
+          `Gambar ${getMatchingLabel(selectedMatchingKey)} dipilih. Pilih kotak teks di kanan.`;
+        return;
+      }
+
+      const target = event.target.closest("[data-matching-target]");
+      if (target && selectedMatchingKey) {
+        placeMatchingShape(selectedMatchingKey, target);
+      }
+    }
+
+    function handleMatchingDragStart(event) {
+      if (!(event.target instanceof Element)) return;
+      const source = event.target.closest("[data-matching-source]");
+      if (!source || !event.dataTransfer) return;
+      event.dataTransfer.setData("text/plain", source.dataset.matchingKey);
+      event.dataTransfer.effectAllowed = "move";
+    }
+
+    function handleMatchingDragOver(event) {
+      if (event.target instanceof Element && event.target.closest("[data-matching-target]")) {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      }
+    }
+
+    function handleMatchingDrop(event) {
+      if (!(event.target instanceof Element) || !event.dataTransfer) return;
+      const target = event.target.closest("[data-matching-target]");
+      if (!target) return;
+      event.preventDefault();
+      placeMatchingShape(event.dataTransfer.getData("text/plain"), target);
+    }
+
+    function placeMatchingShape(key, target) {
+      if (!matchingState || target.dataset.filled === "true") return;
+      const pair = matchingState.pairs.find((item) => item.id === target.dataset.matchingKey);
+      if (!pair) return;
+      if (key !== pair.id) {
+        elements.matchingStatus.textContent = "Gambar tidak cocok dengan teks tersebut.";
+        showGamePopup("sepertinya ada yang keliru, coba diperbaiki");
+        return;
+      }
+
+      const source = [...elements.matchingGame.querySelectorAll("[data-matching-source]")]
+        .find((item) => item.dataset.matchingKey === key);
+      const sourcePicture = source && source.querySelector(".matching-picture, .matching-shape");
+      if (!source || !sourcePicture) {
+        throw new Error(`Sumber gambar mini-game tidak ditemukan untuk pasangan "${pair.id}".`);
+      }
+
+      const placedPicture = sourcePicture.cloneNode(true);
+      if (placedPicture instanceof HTMLImageElement) placedPicture.alt = pair.label;
+      target.replaceChildren(placedPicture);
+      target.dataset.filled = "true";
+      target.classList.add("is-filled");
+      target.setAttribute("aria-label", `Terisi: ${pair.label}`);
+      source.disabled = true;
+      source.classList.remove("is-selected");
+      source.setAttribute("aria-pressed", "false");
+      selectedMatchingKey = null;
+      matchingState.completed.add(key);
+
+      if (matchingState.completed.size === matchingState.pairs.length) {
+        elements.matchingStatus.textContent = "Hebat! Semua pasangan cocok.";
+        elements.matchingContinue.disabled = false;
+      } else {
+        elements.matchingStatus.textContent =
+          `Benar! ${matchingState.completed.size} dari ${matchingState.pairs.length} pasangan cocok.`;
+      }
+    }
+
+    function getMatchingLabel(key) {
+      const pair = matchingState && matchingState.pairs.find((item) => item.id === key || item.shape === key);
+      return pair ? pair.label : key;
+    }
+
+    function advanceMatchingScene(event) {
+      event.stopPropagation();
+      if (!matchingState || matchingState.completed.size !== matchingState.pairs.length) return;
+      transitionScene(() => {
+        storyIndex += 1;
+        renderScene();
+      });
+    }
+
+    function renderQuizGame(step) {
+      const quiz = step.quiz;
+      if (!quiz || !Array.isArray(quiz.options) || quiz.options.length < 2) {
+        throw new TypeError("Scene pilihan ganda harus memiliki minimal dua pilihan.");
+      }
+
+      const ids = new Set();
+      for (const option of quiz.options) {
+        if (!option || typeof option.id !== "string" || !option.id.trim() ||
+            typeof option.label !== "string" || !option.label.trim() || ids.has(option.id)) {
+          throw new TypeError("Setiap pilihan harus memiliki id unik dan label.");
+        }
+        ids.add(option.id);
+      }
+      if (!ids.has(quiz.answerId)) {
+        throw new TypeError("answerId harus cocok dengan id salah satu pilihan.");
+      }
+
+      quizState = { answerId: quiz.answerId, correct: false };
+      elements.quizTitle.textContent = quiz.title || "Pilihan ganda";
+      elements.quizQuestion.textContent = quiz.question || "";
+      elements.quizStatus.textContent = "";
+      elements.quizContinue.disabled = true;
+      elements.quizOptions.replaceChildren();
+      elements.scene.classList.add("quiz-mode");
+      elements.quizGame.classList.remove("hidden");
+
+      for (const option of quiz.options) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "quiz-option";
+        button.dataset.quizAnswer = option.id;
+        button.textContent = option.label;
+        elements.quizOptions.append(button);
+      }
+    }
+
+    function handleQuizClick(event) {
+      event.stopPropagation();
+      if (!(event.target instanceof Element) || !quizState || quizState.correct) return;
+      const option = event.target.closest("[data-quiz-answer]");
+      if (!option) return;
+
+      if (option.dataset.quizAnswer !== quizState.answerId) {
+        elements.quizStatus.textContent = "Belum tepat. Coba pilih jawaban lain.";
+        return;
+      }
+
+      quizState.correct = true;
+      option.classList.add("is-correct");
+      for (const button of elements.quizOptions.querySelectorAll("button")) {
+        button.disabled = true;
+      }
+      elements.quizStatus.textContent = "Benar! Kamu bisa melanjutkan.";
+      elements.quizContinue.disabled = false;
+    }
+
+    function advanceQuizScene(event) {
+      event.stopPropagation();
+      if (!quizState || !quizState.correct) return;
+      advanceEndingMiniGame();
+    }
+
+    function renderConnectGame(step) {
+      const connect = step.connect;
+      if (!connect || !Array.isArray(connect.left) || !Array.isArray(connect.right) ||
+          connect.left.length !== 4 || connect.right.length !== 4) {
+        throw new TypeError("Game menghubungkan harus memiliki tepat empat item di tiap kolom.");
+      }
+
+      const leftIds = new Set();
+      const rightIds = new Set();
+      for (const item of connect.left) {
+        if (!item || typeof item.id !== "string" || !item.id.trim() ||
+            typeof item.label !== "string" || !item.label.trim() || leftIds.has(item.id)) {
+          throw new TypeError("Setiap label di kolom kiri harus memiliki id unik dan teks.");
+        }
+        leftIds.add(item.id);
+      }
+      for (const item of connect.right) {
+        if (!item || typeof item.id !== "string" || !item.id.trim() ||
+            typeof item.label !== "string" || !item.label.trim() ||
+            typeof item.image !== "string" || !item.image.trim() || rightIds.has(item.id)) {
+          throw new TypeError("Setiap gambar di kolom kanan harus memiliki id, label, dan path gambar unik.");
+        }
+        rightIds.add(item.id);
+      }
+      const answerEntries = Object.entries(connect.answers || {});
+      if (answerEntries.length !== 4 ||
+          answerEntries.some(([leftId, rightId]) => !leftIds.has(leftId) || !rightIds.has(rightId)) ||
+          new Set(answerEntries.map(([, rightId]) => rightId)).size !== 4) {
+        throw new TypeError("answers harus memasangkan keempat id kiri dengan empat id kanan yang berbeda.");
+      }
+
+      connectState = {
+        left: connect.left,
+        right: connect.right,
+        answers: connect.answers,
+        connections: new Map(),
+        selected: null,
+        verified: false
+      };
+      elements.connectTitle.textContent = connect.title || "Hubungkan pasangan";
+      elements.connectStatus.textContent = "Pilih satu titik, lalu titik pada kolom seberang.";
+      elements.connectCheck.textContent = "Periksa jawaban";
+      elements.connectCheck.disabled = true;
+      elements.connectLeft.replaceChildren();
+      elements.connectRight.replaceChildren();
+      elements.connectLines.replaceChildren();
+      elements.scene.classList.add("connect-mode");
+      elements.connectGame.classList.remove("hidden");
+
+      connect.left.forEach((item) => {
+        elements.connectLeft.append(createConnectRow("left", item));
+      });
+      connect.right.forEach((item) => {
+        elements.connectRight.append(createConnectRow("right", item));
+      });
+    }
+
+    function createConnectRow(side, item) {
+      const row = document.createElement("div");
+      row.className = "connect-row";
+      const node = document.createElement("button");
+      node.type = "button";
+      node.className = "connect-node";
+      node.dataset.linkSide = side;
+      node.dataset.linkId = item.id;
+      node.setAttribute("aria-label", `Titik ${side === "left" ? "kiri" : "kanan"}: ${item.label}`);
+      node.setAttribute("aria-pressed", "false");
+
+      const label = document.createElement("span");
+      label.textContent = item.label;
+      if (side === "left") {
+        row.append(label, node);
+      } else {
+        const image = document.createElement("img");
+        image.src = item.image;
+        image.alt = item.label;
+        image.addEventListener("error", () => {
+          const message = `Gambar game menghubungkan tidak dapat dimuat: ${item.image}`;
+          elements.connectStatus.textContent = message;
+          console.error(message);
+        });
+        row.append(node, image, label);
+      }
+      return row;
+    }
+
+    function handleConnectClick(event) {
+      event.stopPropagation();
+      if (!(event.target instanceof Element) || !connectState || connectState.verified) return;
+      const node = event.target.closest("[data-link-side]");
+      if (!node) return;
+
+      const endpoint = { side: node.dataset.linkSide, id: node.dataset.linkId };
+      if (!connectState.selected) {
+        connectState.selected = endpoint;
+        elements.connectStatus.textContent = "Sekarang pilih titik di kolom seberang.";
+        updateConnectSelection();
+        return;
+      }
+
+      if (connectState.selected.side === endpoint.side) {
+        connectState.selected = endpoint;
+        elements.connectStatus.textContent = "Garis hanya bisa menghubungkan kolom kiri dengan kanan.";
+        updateConnectSelection();
+        return;
+      }
+
+      const leftId = endpoint.side === "left" ? endpoint.id : connectState.selected.id;
+      const rightId = endpoint.side === "right" ? endpoint.id : connectState.selected.id;
+      for (const [existingLeft, existingRight] of connectState.connections) {
+        if (existingLeft === leftId || existingRight === rightId) {
+          connectState.connections.delete(existingLeft);
+        }
+      }
+      connectState.connections.set(leftId, rightId);
+      connectState.selected = null;
+      connectState.verified = false;
+      elements.connectCheck.textContent = "Periksa jawaban";
+      elements.connectCheck.disabled = connectState.connections.size !== 4;
+      elements.connectStatus.textContent =
+        `Terhubung ${connectState.connections.size} dari 4 pasangan.`;
+      updateConnectSelection();
+      drawConnectLines();
+    }
+
+    function updateConnectSelection() {
+      for (const node of elements.connectGame.querySelectorAll("[data-link-side]")) {
+        const selected = connectState.selected &&
+          connectState.selected.side === node.dataset.linkSide &&
+          connectState.selected.id === node.dataset.linkId;
+        node.classList.toggle("is-selected", Boolean(selected));
+        node.setAttribute("aria-pressed", String(Boolean(selected)));
+      }
+    }
+
+    function drawConnectLines() {
+      if (!connectState) return;
+      const boardRect = elements.connectBoard.getBoundingClientRect();
+      const boardWidth = elements.connectBoard.clientWidth;
+      const boardHeight = elements.connectBoard.clientHeight;
+      elements.connectLines.setAttribute("viewBox", `0 0 ${boardWidth} ${boardHeight}`);
+      elements.connectLines.replaceChildren();
+      if (boardWidth <= 0 || boardHeight <= 0) return;
+
+      const colors = ["#ff6b6b", "#4ecdc4", "#ffd166", "#a78bfa"];
+      const nodes = [...elements.connectGame.querySelectorAll("[data-link-side]")];
+      const rotated = window.matchMedia("(orientation: portrait)").matches;
+      let colorIndex = 0;
+      for (const [leftId, rightId] of connectState.connections) {
+        const leftNode = nodes.find((node) =>
+          node.dataset.linkSide === "left" && node.dataset.linkId === leftId);
+        const rightNode = nodes.find((node) =>
+          node.dataset.linkSide === "right" && node.dataset.linkId === rightId);
+        if (!leftNode || !rightNode) continue;
+
+        const leftRect = leftNode.getBoundingClientRect();
+        const rightRect = rightNode.getBoundingClientRect();
+        const toBoardPoint = (rect) => {
+          const screenX = rect.left + rect.width / 2 - boardRect.left;
+          const screenY = rect.top + rect.height / 2 - boardRect.top;
+          return rotated
+            ? {
+                x: boardWidth / 2 + screenY - boardRect.height / 2,
+                y: boardHeight / 2 - screenX + boardRect.width / 2
+              }
+            : { x: screenX, y: screenY };
+        };
+        const leftPoint = toBoardPoint(leftRect);
+        const rightPoint = toBoardPoint(rightRect);
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", String(leftPoint.x));
+        line.setAttribute("y1", String(leftPoint.y));
+        line.setAttribute("x2", String(rightPoint.x));
+        line.setAttribute("y2", String(rightPoint.y));
+        line.setAttribute("stroke", colors[colorIndex % colors.length]);
+        line.setAttribute("class", "connect-line");
+        elements.connectLines.append(line);
+        colorIndex += 1;
+      }
+    }
+
+    function handleConnectCheck(event) {
+      event.stopPropagation();
+      if (!connectState) return;
+      if (connectState.verified) {
+        advanceEndingMiniGame();
+        return;
+      }
+      if (connectState.connections.size !== 4) return;
+
+      const allCorrect = Object.entries(connectState.answers).every(
+        ([leftId, rightId]) => connectState.connections.get(leftId) === rightId
+      );
+      if (!allCorrect) {
+        elements.connectStatus.textContent = "Ada pasangan yang belum benar.";
+        showGamePopup("sepertinya ada yang keliru, coba diperbaiki");
+        return;
+      }
+
+      connectState.verified = true;
+      elements.connectStatus.textContent = "Semua pasangan benar!";
+      elements.connectCheck.textContent = "Lanjutkan";
+      elements.connectCheck.disabled = false;
+    }
+
+    function showGamePopup(message) {
+      popupReturnFocus = document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : elements.connectCheck;
+      elements.gamePopupMessage.textContent = message;
+      elements.gamePopup.classList.remove("hidden");
+      if (!elements.gamePopup.open) elements.gamePopup.showModal();
+      elements.gamePopupClose.focus();
+    }
+
+    function dismissGamePopup() {
+      if (!elements.gamePopup.open) return;
+      elements.gamePopup.close();
+      elements.gamePopup.classList.add("hidden");
+      if (popupReturnFocus instanceof HTMLElement && popupReturnFocus.isConnected) {
+        popupReturnFocus.focus();
+      }
+      popupReturnFocus = null;
+    }
+
+    let selectedPuzzlePieceKey = null;
+
+    function renderPuzzleGame(step) {
+      const config = step.puzzle;
+      if (!config || typeof config.image !== "string" || !config.image.trim() ||
+          typeof config.cols !== "number" || config.cols <= 0 ||
+          typeof config.rows !== "number" || config.rows <= 0) {
+        throw new TypeError("Scene puzzle harus memiliki gambar, cols, dan rows yang valid.");
+      }
+
+      const cols = Math.floor(config.cols);
+      const rows = Math.floor(config.rows);
+      // Images are stored beside index.html under mini_games/puzzle/.
+      const rawImagePath = config.image.trim().replace(/^\.\//, "");
+      const imagePath = /^(?:\/|[a-z]+:|mini_games\/puzzle\/)/i.test(rawImagePath)
+        ? rawImagePath
+        : `mini_games/puzzle/${rawImagePath}`;
+      const pieces = [];
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const id = `piece_${r}_${c}`;
+          pieces.push({
+            id,
+            row: r,
+            col: c,
+            bgX: cols > 1 ? (c / (cols - 1)) * 100 : 0,
+            bgY: rows > 1 ? (r / (rows - 1)) * 100 : 0
+          });
+        }
+      }
+
+      puzzleState = {
+        cols,
+        rows,
+        pieces,
+        imagePath,
+        completed: new Set()
+      };
+      selectedPuzzlePieceKey = null;
+
+      elements.scene.classList.add("puzzle-mode");
+      elements.puzzleTitle.textContent = config.title || "Susun Puzzle";
+      elements.puzzleBoard.replaceChildren();
+      elements.puzzleStatus.textContent = `Pilih potongan di kiri, lalu ketuk kotak target bernomor di kanan (0/${pieces.length}).`;
+      elements.puzzleContinue.textContent = `Lanjutkan (0/${pieces.length})`;
+      elements.puzzleContinue.disabled = true;
+      elements.puzzleGame.classList.remove("hidden");
+
+      // Source column (left)
+      const sourceCol = document.createElement("div");
+      sourceCol.className = "puzzle-column";
+      const sourceTitle = document.createElement("p");
+      sourceTitle.className = "puzzle-column-title";
+      sourceTitle.textContent = "Potongan Puzzle";
+      const sourceGrid = document.createElement("div");
+      sourceGrid.className = "puzzle-grid";
+      sourceGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+      const shuffledPieces = [...pieces].sort(() => Math.random() - 0.5);
+      shuffledPieces.forEach((piece) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "puzzle-piece";
+        item.draggable = true;
+        item.dataset.puzzlePiece = piece.id;
+        item.style.backgroundImage = `url("${imagePath}")`;
+        item.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+        item.style.backgroundPosition = `${piece.bgX}% ${piece.bgY}%`;
+        item.setAttribute("aria-label", `Potongan puzzle ${piece.row + 1}, ${piece.col + 1}`);
+        item.setAttribute("aria-pressed", "false");
+
+        item.addEventListener("dragstart", (e) => {
+          if (e.dataTransfer) { e.dataTransfer.setData("text/plain", piece.id); e.dataTransfer.effectAllowed = "move"; }
+          selectedPuzzlePieceKey = piece.id;
+        });
+        item.addEventListener("dragend", () => { selectedPuzzlePieceKey = null; });
+
+        sourceGrid.append(item);
+      });
+      sourceCol.append(sourceTitle, sourceGrid);
+
+      // Target column (right)
+      const targetCol = document.createElement("div");
+      targetCol.className = "puzzle-column";
+      const targetTitle = document.createElement("p");
+      targetTitle.className = "puzzle-column-title";
+      targetTitle.textContent = "Kotak Target";
+      const targetGrid = document.createElement("div");
+      targetGrid.className = "puzzle-grid puzzle-target-grid";
+      targetGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+      pieces.forEach((piece, slotIdx) => {
+        const slot = document.createElement("button");
+        slot.type = "button";
+        slot.className = "puzzle-slot";
+        slot.dataset.puzzleTarget = piece.id;
+        slot.textContent = String(slotIdx + 1);
+        slot.setAttribute("aria-label", `Kotak target ${slotIdx + 1} (baris ${piece.row + 1}, kolom ${piece.col + 1})`);
+        slot.addEventListener("dragover", (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = "move"; });
+        slot.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const pieceId = (e.dataTransfer && e.dataTransfer.getData("text/plain")) || selectedPuzzlePieceKey;
+          if (pieceId) placePuzzlePiece(pieceId, slot, imagePath, cols, rows);
+        });
+        targetGrid.append(slot);
+      });
+      targetCol.append(targetTitle, targetGrid);
+
+      elements.puzzleBoard.append(sourceCol, targetCol);
+
+      const imageCheck = new Image();
+      imageCheck.onload = () => {
+        if (puzzleState && puzzleState.imagePath === imagePath) {
+          const pieceAspect = (imageCheck.naturalWidth / imageCheck.naturalHeight) * rows / cols;
+          sourceGrid.style.setProperty("--puzzle-piece-aspect", String(pieceAspect));
+          targetGrid.style.setProperty("--puzzle-piece-aspect", String(pieceAspect));
+          elements.puzzleStatus.textContent = "Pilih potongan di kiri, lalu tempatkan di kotak target yang cocok di kanan.";
+        }
+      };
+      imageCheck.onerror = () => {
+        if (puzzleState && puzzleState.imagePath === imagePath) {
+          elements.puzzleStatus.textContent = `Gambar tidak ditemukan: ${imagePath}. Periksa nama file dan foldernya.`;
+        }
+      };
+      imageCheck.src = imagePath;
+    }
+
+    function handlePuzzleClick(event) {
+      event.stopPropagation();
+      if (!(event.target instanceof Element) || !puzzleState) return;
+
+      const source = event.target.closest("[data-puzzle-piece]");
+      if (source && !source.disabled) {
+        selectedPuzzlePieceKey = source.dataset.puzzlePiece;
+        for (const item of elements.puzzleGame.querySelectorAll("[data-puzzle-piece]")) {
+          const selected = item === source;
+          item.classList.toggle("is-selected", selected);
+          item.setAttribute("aria-pressed", String(selected));
+        }
+        elements.puzzleStatus.textContent = "Potongan dipilih. Pilih kotak target yang cocok di kanan.";
+        return;
+      }
+
+      const target = event.target.closest("[data-puzzle-target]");
+      if (target && selectedPuzzlePieceKey) {
+        const placed = placePuzzlePiece(selectedPuzzlePieceKey, target, puzzleState.imagePath, puzzleState.cols, puzzleState.rows);
+        if (placed) {
+          selectedPuzzlePieceKey = null;
+          for (const item of elements.puzzleGame.querySelectorAll("[data-puzzle-piece]")) {
+            item.classList.remove("is-selected");
+            item.setAttribute("aria-pressed", "false");
+          }
+        }
+      }
+    }
+
+    function placePuzzlePiece(pieceId, slot, imagePath, cols, rows) {
+      if (!puzzleState || slot.dataset.filled === "true") return false;
+      if (slot.dataset.puzzleTarget !== pieceId) {
+        elements.puzzleStatus.textContent = "Potongan puzzle belum tepat di posisi ini. Coba kotak nomor lain!";
+        showGamePopup("Posisi potongan puzzle belum tepat, coba lagi!");
+        return false;
+      }
+
+      slot.textContent = "";
+      slot.style.backgroundImage = `url("${imagePath}")`;
+      slot.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+      const pieceData = puzzleState.pieces.find(p => p.id === pieceId);
+      slot.style.backgroundPosition = `${pieceData.bgX}% ${pieceData.bgY}%`;
+      slot.dataset.filled = "true";
+      slot.classList.add("is-filled");
+
+      const sourceItem = elements.puzzleGame.querySelector(`[data-puzzle-piece="${pieceId}"]`);
+      if (sourceItem instanceof HTMLButtonElement) {
+        sourceItem.disabled = true;
+        sourceItem.draggable = false;
+        sourceItem.style.backgroundImage = "none";
+        sourceItem.classList.add("is-empty");
+        sourceItem.setAttribute("aria-label", "Slot potongan puzzle kosong");
+        sourceItem.classList.remove("is-selected");
+        sourceItem.setAttribute("aria-pressed", "false");
+      }
+
+      puzzleState.completed.add(pieceId);
+      const done = puzzleState.completed.size;
+      const total = puzzleState.pieces.length;
+      if (done === total) {
+        elements.puzzleStatus.textContent = "Hebat! Semua potongan terpasang. Klik Lanjutkan!";
+        elements.puzzleContinue.textContent = "Lanjutkan ✓";
+        elements.puzzleContinue.disabled = false;
+      } else {
+        elements.puzzleStatus.textContent = `Bagus! ${done}/${total} potongan terpasang. Pasang sisanya di kotak kanan.`;
+        elements.puzzleContinue.textContent = `Lanjutkan (${done}/${total})`;
+      }
+      return true;
+    }
+
+    function advancePuzzleScene() {
+      if (elements.puzzleContinue.disabled || sceneTransitioning) return;
+      transitionScene(() => {
+        storyIndex += 1;
+        renderScene();
+      });
+    }
+
+    function advanceEndingMiniGame() {
+      transitionScene(() => {
+        storyIndex += 1;
+        renderScene();
+      });
+    }
+
+    function applyCharacterTextboxStyle(characterFile, textboxOverride) {
+      const style = {
+        ...window.characterTextboxStyles.default,
+        ...(window.characterTextboxStyles[characterFile] || {})
+      };
+
+      if (textboxOverride !== undefined && textboxOverride !== null) {
+        if (typeof textboxOverride !== "string" || textboxOverride.trim() === "") {
+          throw new TypeError("Properti textbox harus berupa path gambar WebP.");
+        }
+        style.image = textboxOverride;
+      }
+
+      const textboxEl = elements.textboxImage.parentElement;
+      if (textboxEl) {
+        textboxEl.style.setProperty("--tb-accent", style.accentColor || "#ffd479");
+        textboxEl.style.setProperty("--tb-badge-bg", style.badgeBg || "linear-gradient(135deg, #3c2b14, #1f170c)");
+        textboxEl.style.setProperty("--tb-panel-bg", style.panelBg || "linear-gradient(180deg, rgba(12, 20, 38, 0.92), rgba(7, 13, 26, 0.96))");
+      }
+      elements.speaker.style.color = style.speakerColor;
+      elements.speaker.style.fontFamily = style.speakerFont;
+      elements.speaker.style.fontSize = style.speakerSize;
+      elements.speaker.style.fontWeight = style.speakerWeight;
+      elements.dialog.style.color = style.dialogColor;
+      elements.dialog.style.fontFamily = style.dialogFont;
+      elements.dialog.style.fontSize = style.dialogSize;
+      elements.dialog.style.lineHeight = style.dialogLineHeight;
+      elements.dialog.style.textShadow = style.dialogShadow || "none";
+    }
+
+    function renderChoice(step) {
+      elements.speaker.textContent = "";
+      elements.dialog.textContent = "";
+      elements.character.classList.add("hidden");
+      elements.characterPlaceholder.classList.add("hidden");
+      elements.choicePrompt.textContent = step.text || "";
+      elements.choiceOptions.replaceChildren();
+      elements.choicePanel.setAttribute("aria-hidden", "false");
+      elements.scene.classList.add("choice-mode");
+
+      for (const option of step.options || []) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = option.label;
+        button.addEventListener("click", () => selectStoryRoute(option.route, option.indexOffsetFromEnd));
+        elements.choiceOptions.append(button);
+      }
+    }
+
+    function selectStoryRoute(route, indexOffsetFromEnd = 0) {
+      if (!Array.isArray(storyRoutes[route])) {
+        throw new Error(`Jalur cerita "${route}" tidak ditemukan.`);
+      }
+
+      currentRoute = route;
+      storyIndex = indexOffsetFromEnd < 0
+        ? Math.max(0, storyRoutes[route].length + indexOffsetFromEnd)
+        : 0;
+      transitionScene(renderScene);
+    }
+
+    function toggleAudio(event) {
+      event.stopPropagation();
+      const menuVisible = !elements.menu.classList.contains("hidden");
+      if (menuVisible && currentMusicPath !== MENU_MUSIC) {
+        audioMuted = false;
+        backgroundMusic.muted = false;
+        soundEffect.muted = false;
+        elements.narrationVideo.muted = false;
+        playMenuMusic();
+        updateAudioControls();
+        return;
+      }
+
+      audioMuted = !audioMuted;
+      backgroundMusic.muted = audioMuted;
+      soundEffect.muted = audioMuted;
+      elements.narrationVideo.muted = audioMuted;
+      if (!audioMuted) {
+        if (menuVisible) playMenuMusic();
+        else if (currentMusicPath) playAudio(backgroundMusic, "musik latar");
+        const video = elements.narrationVideo;
+        if (!video.classList.contains("hidden") && video.paused) {
+          const playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch((error) => {
+              if (error.name === "AbortError" && video.paused) return;
+              console.error(`Video scene tidak dapat diputar: ${video.currentSrc}`, error);
+            });
+          }
+        }
+      }
+      updateAudioControls();
+    }
+
+    function updateAudioControls() {
+      const label = audioMuted ? "Nyalakan audio" : "Matikan audio";
+      if (elements.menuAudioToggle) {
+        elements.menuAudioToggle.textContent = audioMuted ? "♪" : "♫";
+        elements.menuAudioToggle.setAttribute("aria-pressed", String(audioMuted));
+        elements.menuAudioToggle.setAttribute("aria-label", label);
+        elements.menuAudioToggle.title = label;
+      }
+      if (interactiveEls.hudSoundBtn) {
+        interactiveEls.hudSoundBtn.classList.toggle("is-muted", audioMuted);
+        interactiveEls.hudSoundBtn.setAttribute("aria-pressed", String(audioMuted));
+        interactiveEls.hudSoundBtn.setAttribute("aria-label", label);
+        interactiveEls.hudSoundBtn.title = label;
+      }
+      if (interactiveEls.settingMute) {
+        interactiveEls.settingMute.checked = audioMuted;
+      }
+    }
+
+    function playMenuMusic() {
+      if (currentMusicPath !== MENU_MUSIC) {
+        currentMusicPath = MENU_MUSIC;
+        backgroundMusic.src = MENU_MUSIC;
+        backgroundMusic.currentTime = 0;
+      }
+      playAudio(backgroundMusic, "musik menu");
+    }
+
+    function stopSoundEffect() {
+      soundEffect.pause();
+    }
+
+    function updateSceneAudio(scene) {
+      stopSoundEffect();
+
+      if (Object.hasOwn(scene, "bgm")) {
+        if (scene.bgm === null || scene.bgm === "") {
+          stopBackgroundMusic();
+        } else if (typeof scene.bgm === "string") {
+          if (currentMusicPath !== scene.bgm) {
+            currentMusicPath = scene.bgm;
+            backgroundMusic.src = scene.bgm;
+            backgroundMusic.currentTime = 0;
+          }
+          playAudio(backgroundMusic, "musik latar");
+        } else {
+          throw new TypeError("Properti bgm harus berupa path suara atau null.");
+        }
+      }
+
+      if (typeof scene.sfx === "string" && scene.sfx.length > 0) {
+        soundEffect.src = scene.sfx;
+        soundEffect.currentTime = 0;
+        playAudio(soundEffect, "efek suara");
+      } else if (scene.sfx !== undefined && scene.sfx !== null && scene.sfx !== "") {
+        throw new TypeError("Properti sfx harus berupa path suara atau null.");
+      }
+    }
+
+    function playAudio(audio, label) {
+      if (!audio || !audio.getAttribute("src")) return;
+      audio.muted = audioMuted;
+      if (audioMuted) return;
+
+      try {
+        const playback = audio.play();
+        if (playback && typeof playback.catch === "function") {
+          playback.catch((error) => {
+            if (error && (error.name === "AbortError" || error.name === "NotAllowedError")) {
+              return;
+            }
+            showAudioError(`Audio gagal diputar (${label}).`);
+            console.error(`Gagal memutar ${label} "${audio.src}":`, error);
+          });
+        }
+      } catch (error) {
+        showAudioError(`Audio gagal diputar (${label}).`);
+        console.error(`Gagal memutar ${label} "${audio.src}":`, error);
+      }
+    }
+
+    function showAudioError(message) {
+      clearTimeout(audioStatusTimer);
+      elements.audioStatus.textContent = message;
+      elements.audioStatus.classList.remove("hidden");
+      audioStatusTimer = window.setTimeout(() => {
+        elements.audioStatus.classList.add("hidden");
+        audioStatusTimer = null;
+      }, 4000);
+    }
+
+    function stopBackgroundMusic() {
+      backgroundMusic.pause();
+      backgroundMusic.removeAttribute("src");
+      backgroundMusic.load();
+      currentMusicPath = null;
+    }
+
+    backgroundMusic.addEventListener("error", () => {
+      if (!currentMusicPath) return;
+      showAudioError(`File musik tidak dapat dimuat: ${currentMusicPath}`);
+      console.error(`File musik tidak dapat dimuat: "${currentMusicPath}".`);
+    });
+
+    soundEffect.addEventListener("error", () => {
+      if (!soundEffect.src) return;
+      showAudioError(`File efek suara tidak dapat dimuat: ${soundEffect.src}`);
+      console.error(`File efek suara tidak dapat dimuat: "${soundEffect.src}".`);
+    });
+
+    function showCharacter(fileName, expression, renderId, onReady) {
+      elements.character.classList.add("hidden");
+      elements.characterPlaceholder.classList.add("hidden");
+      if (!fileName) {
+        activeCharacterFileName = null;
+        onReady();
+        return;
+      }
+
+      const candidates = window.EntropyAssets
+        ? window.EntropyAssets.resolveCharacterCandidates(fileName, expression)
+        : [`characters/${fileName}`];
+      const lastDot = fileName.lastIndexOf(".");
+      const base = lastDot < 0 ? fileName : fileName.slice(0, lastDot);
+      const extension = lastDot < 0 ? "" : fileName.slice(lastDot);
+      let candidateIndex = 0;
+
+      const isSameCharacter = (activeCharacterFileName === fileName);
+      activeCharacterFileName = fileName;
+
+      const tryNextImage = () => {
+        if (candidateIndex >= candidates.length) {
+          if (renderId !== sceneRenderId) return;
+          elements.characterPlaceholder.textContent =
+            `Tambahkan karakter di folder characters/\\n` +
+            `${base}_senyum${extension} dan ekspresi lainnya.`;
+          elements.characterPlaceholder.classList.remove("hidden");
+          onReady();
+          return;
+        }
+
+        const imagePath = candidates[candidateIndex++];
+        const probe = new Image();
+        probe.onload = () => {
+          if (renderId !== sceneRenderId) return;
+          elements.character.src = imagePath;
+          elements.character.alt = `${fileName}, ekspresi ${expression || "senyum"}`;
+          elements.character.classList.remove("hidden");
+          elements.character.classList.remove("pop-in");
+
+          if (isSameCharacter) {
+            onReady();
+          } else {
+            elements.character.addEventListener("animationend", onReady, { once: true });
+            void elements.character.offsetWidth;
+            elements.character.classList.add("pop-in");
+          }
+          startAngryBackgroundShake(expression);
+        };
+        probe.onerror = tryNextImage;
+        probe.src = imagePath;
+      };
+
+      tryNextImage();
+    }
+
+    function speakDialogueLine(speaker, text) {
+      if (audioMuted || !gameSettings.voiceTts || !window.speechSynthesis || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "id-ID";
+        const name = String(speaker || "").toLowerCase();
+        if (name.includes("bhuto")) {
+          utter.pitch = 0.65;
+          utter.rate = 0.9;
+        } else if (name.includes("nala")) {
+          utter.pitch = 1.2;
+          utter.rate = 1.02;
+        } else if (name.includes("guru")) {
+          utter.pitch = 1.05;
+          utter.rate = 0.96;
+        } else {
+          utter.pitch = 1.15;
+          utter.rate = 1.04;
+        }
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // Ignore speech API errors cleanly
+      }
+    }
+
+    function typeNextCharacter(speed) {
+      if (characterIndex >= currentText.length) {
+        typingTimer = null;
+        elements.character.classList.remove("is-talking");
+        elements.continueHint.textContent = "Klik untuk lanjut";
+        if (autoModeActive) scheduleAutoAdvance(currentText.join(""));
+        return;
+      }
+
+      const mult = gameSettings.textSpeedMultiplier || 1;
+      if (mult >= 50) {
+        elements.dialog.textContent = currentText.join("");
+        characterIndex = currentText.length;
+        typingTimer = null;
+        elements.character.classList.remove("is-talking");
+        elements.continueHint.textContent = "Klik untuk lanjut";
+        if (autoModeActive) scheduleAutoAdvance(currentText.join(""));
+        return;
+      }
+
+      const charactersPerSecond =
+        (Number.isFinite(Number(speed)) && Number(speed) > 0 ? Number(speed) : 35) * mult;
+      const idx = characterIndex;
+      const character = currentText[characterIndex++];
+      elements.dialog.textContent += character;
+      if (idx % 3 === 0 && character.trim() && !audioMuted && window.EntropyAssets && window.EntropyAssets.SFX && typeof window.EntropyAssets.SFX.voiceBlip === "function" && !gameSettings.voiceTts) {
+        window.EntropyAssets.SFX.voiceBlip(currentSpeakerName);
+      }
+      elements.continueHint.textContent = "Klik untuk mempercepat";
+      typingTimer = window.setTimeout(
+        () => typeNextCharacter(charactersPerSecond),
+        Math.max(1, 1000 / charactersPerSecond)
+      );
+    }
+
+    function handleSceneClick(event) {
+      if (event && event.target instanceof Element &&
+          event.target.closest("#hud-left-controls, #hud-right-controls, #interactive-stage, #pause-modal, #settings-modal, #collection-modal, #reward-popup, #scene-save-manager, button")) {
+        return;
+      }
+      if (elements.scene.classList.contains("hidden")) return;
+      if (gamePaused) return;
+      if (sceneTransitioning) return;
+      if (elements.scene.classList.contains("choice-mode")) return;
+      if (characterIntroPending) {
+        if (pendingCharacterIntro) pendingCharacterIntro();
+        return;
+      }
+      const steps = storyRoutes[currentRoute];
+      if (steps[storyIndex] && steps[storyIndex].type === "interactive") return;
+      if (steps[storyIndex] && steps[storyIndex].type === "matching") return;
+      if (steps[storyIndex] &&
+          ["multiple-choice", "connect", "credits"].includes(steps[storyIndex].type)) return;
+
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+
+      if (interstitialNarration) {
+        transitionScene(() => {
+          interstitialNarration = false;
+          storyIndex += 1;
+          renderScene();
+        });
+        return;
+      }
+
+      if (steps[storyIndex] && steps[storyIndex].type === "narration_video") {
+        advanceNarrationVideo();
+        return;
+      }
+
+      if (elements.scene.classList.contains("opening")) {
+        transitionScene(() => {
+          openingIndex += 1;
+          renderOpeningScene();
+        });
+        return;
+      }
+
+      if (typingTimer !== null) {
+        clearTimeout(typingTimer);
+        typingTimer = null;
+        elements.character.classList.remove("is-talking");
+        elements.dialog.textContent = currentText.join("");
+        elements.continueHint.textContent = "Klik untuk lanjut";
+        if (autoModeActive) scheduleAutoAdvance(currentText.join(""));
+        return;
+      }
+
+      const nextStep = steps[storyIndex + 1];
+      if (nextStep &&
+          !["narration", "narration_slide", "choice", "credits"].includes(nextStep.type)) {
+        storyIndex += 1;
+        renderScene();
+      } else {
+        transitionScene(() => {
+          storyIndex += 1;
+          renderScene();
+        });
+      }
+    }
+
+    function transitionScene(renderNextScene) {
+      sceneTransitioning = true;
+      elements.scene.classList.remove(
+        "scene-entering",
+        "scene-fading-in",
+        "scene-fading-out"
+      );
+      void elements.scene.offsetWidth;
+      elements.scene.classList.add("scene-fading-out");
+
+      sceneTransitionTimer = window.setTimeout(() => {
+        renderNextScene();
+        elements.scene.classList.remove("scene-fading-out");
+        void elements.scene.offsetWidth;
+        elements.scene.classList.add("scene-fading-in");
+        sceneTransitionTimer = window.setTimeout(() => {
+          elements.scene.classList.remove("scene-fading-in");
+          sceneTransitionTimer = null;
+          sceneTransitioning = false;
+        }, SCENE_FADE_IN_DURATION_MS);
+      }, SCENE_FADE_OUT_DURATION_MS);
+    }
+
+    // Ambient floating fireflies / dust motes for living scene atmosphere
+    (function initAmbientParticles() {
+      const canvas = document.getElementById("ambient-particles");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const motes = Array.from({ length: 24 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.4 + Math.random() * 2.4,
+        vx: (Math.random() - 0.5) * 0.00035,
+        vy: -0.00018 - Math.random() * 0.00035,
+        phase: Math.random() * Math.PI * 2,
+        warm: Math.random() > 0.35
+      }));
+
+      function tick(t) {
+        if (!elements.scene.classList.contains("hidden") && !gamePaused && !gameSettings.reduceMotion) {
+          const w = canvas.clientWidth || 1280;
+          const h = canvas.clientHeight || 720;
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          ctx.clearRect(0, 0, w, h);
+          for (const m of motes) {
+            m.x = (m.x + m.vx + 1) % 1;
+            m.y = (m.y + m.vy + 1) % 1;
+            const alpha = 0.22 + 0.32 * (0.5 + 0.5 * Math.sin(t * 0.002 + m.phase));
+            ctx.fillStyle = m.warm
+              ? `rgba(255, 224, 140, ${alpha.toFixed(2)})`
+              : `rgba(110, 226, 255, ${alpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (canvas.width > 0) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        window.requestAnimationFrame(tick);
+      }
+      window.requestAnimationFrame(tick);
+
+      elements.menu.addEventListener("pointerdown", () => {
+        if (!audioMuted && currentMusicPath !== MENU_MUSIC && !elements.menu.classList.contains("hidden")) {
+          playMenuMusic();
+        }
+      }, { once: true });
+    })();
+  </script>
+</body>
+</html>
